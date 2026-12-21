@@ -79,115 +79,111 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
   @override
   Widget build(BuildContext context) {
     final myUid = widget.user!.uid;
+    final vibe = context.vibe;
 
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.55,
-        animate: false,
-        child: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance.collection('Friends').snapshots(),
-          builder: (context, friendsSnap) {
-            final friendDocs = friendsSnap.data?.docs ?? [];
-            final connectedIds = <String>{};
-            int pendingCount = 0;
+      backgroundColor: vibe.scaffoldBg,
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance.collection('Friends').snapshots(),
+        builder: (context, friendsSnap) {
+          final friendDocs = friendsSnap.data?.docs ?? [];
+          final connectedIds = <String>{};
+          int pendingCount = 0;
 
-            for (final doc in friendDocs) {
-              final d = doc.data() as Map<String, dynamic>;
-              final reqId = d['request_id'] as String? ?? '';
-              final recId = d['receiver_id'] as String? ?? '';
-              final status = d['status'] as String? ?? '';
-              if (status == 'pending' || status == 'accepted') {
-                if (reqId == myUid) connectedIds.add(recId);
-                if (recId == myUid) connectedIds.add(reqId);
-              }
-              if (recId == myUid && status == 'pending') {
-                pendingCount++;
-              }
+          for (final doc in friendDocs) {
+            final d = doc.data() as Map<String, dynamic>;
+            final reqId = d['request_id'] as String? ?? '';
+            final recId = d['receiver_id'] as String? ?? '';
+            final status = d['status'] as String? ?? '';
+            if (status == 'pending' || status == 'accepted') {
+              if (reqId == myUid) connectedIds.add(recId);
+              if (recId == myUid) connectedIds.add(reqId);
             }
+            if (recId == myUid && status == 'pending') {
+              pendingCount++;
+            }
+          }
 
-            return Column(
-              children: [
-                VibeHeader(
-                  title: 'People',
-                  subtitle: _activeSegment == 0
-                      ? 'Discover & connect on Vibe'
-                      : 'Swipe requests right to accept',
-                  showBack: false,
-                  bottom: Column(
-                    children: [
-                      // Segmented pill toggle
+          return Column(
+            children: [
+              VibeHeader(
+                title: 'People',
+                subtitle: _activeSegment == 0
+                    ? 'Discover & connect with friends'
+                    : 'Swipe requests right to accept',
+                showBack: false,
+                bottom: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: vibe.elevatedBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: vibe.border),
+                      ),
+                      child: Row(
+                        children: [
+                          _SegmentTab(
+                            label: 'Discover',
+                            selected: _activeSegment == 0,
+                            onTap: () => setState(() => _activeSegment = 0),
+                          ),
+                          _SegmentTab(
+                            label: 'Requests',
+                            badgeCount: pendingCount,
+                            selected: _activeSegment == 1,
+                            onTap: () => setState(() => _activeSegment = 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_activeSegment == 0) ...[
+                      const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(16),
+                          color: vibe.elevatedBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: vibe.border),
                         ),
-                        child: Row(
-                          children: [
-                            _SegmentTab(
-                              label: 'Discover',
-                              selected: _activeSegment == 0,
-                              onTap: () => setState(() => _activeSegment = 0),
-                            ),
-                            _SegmentTab(
-                              label: 'Requests',
-                              badgeCount: pendingCount,
-                              selected: _activeSegment == 1,
-                              onTap: () => setState(() => _activeSegment = 1),
-                            ),
-                          ],
+                        child: TextField(
+                          controller: _searchController,
+                          style: GoogleFonts.inter(
+                              color: vibe.textPrimary, fontSize: 13.5),
+                          decoration: InputDecoration(
+                            hintText: 'Search people by name or email…',
+                            hintStyle: GoogleFonts.inter(
+                                color: vibe.textHint, fontSize: 13),
+                            prefixIcon: Icon(Icons.search_rounded,
+                                color: vibe.textSecondary, size: 20),
+                            suffixIcon: _query.isNotEmpty
+                                ? IconButton(
+                                    icon: Icon(Icons.close_rounded,
+                                        color: vibe.textSecondary, size: 18),
+                                    onPressed: _searchController.clear,
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                          ),
                         ),
                       ),
-                      if (_activeSegment == 0) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.22),
-                            ),
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            style: GoogleFonts.poppins(
-                                color: Colors.white, fontSize: 13.5),
-                            decoration: InputDecoration(
-                              hintText: 'Search people by name or email…',
-                              hintStyle: GoogleFonts.poppins(
-                                  color: Colors.white70, fontSize: 13),
-                              prefixIcon: const Icon(Icons.search_rounded,
-                                  color: Colors.white70, size: 20),
-                              suffixIcon: _query.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.close_rounded,
-                                          color: Colors.white70, size: 18),
-                                      onPressed: _searchController.clear,
-                                    )
-                                  : null,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              filled: false,
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 10),
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                Expanded(
-                  child: _activeSegment == 1
-                      ? RequestsDeckView(user: widget.user)
-                      : _buildDiscoverBody(myUid, connectedIds),
-                ),
-              ],
-            );
-          },
-        ),
+              ),
+              Expanded(
+                child: _activeSegment == 1
+                    ? RequestsDeckView(user: widget.user)
+                    : _buildDiscoverBody(myUid, connectedIds),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -223,7 +219,7 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
           return VibeEmptyState(
             icon: _query.isNotEmpty
                 ? Icons.search_off_rounded
-                : Icons.celebration_outlined,
+                : Icons.done_all_rounded,
             title: _query.isNotEmpty ? 'No matches found' : 'Everyone connected!',
             subtitle: _query.isNotEmpty
                 ? 'Try searching a different name or email.'
@@ -245,16 +241,16 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 2, 18, 10),
                     child: Text(
-                      'Suggested Vibes',
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
+                      'Suggested People',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: vibe.textPrimary,
                       ),
                     ),
                   ),
                   SizedBox(
-                    height: 204,
+                    height: 202,
                     child: PageView.builder(
                       controller: _carouselController,
                       itemCount: featuredCount,
@@ -275,18 +271,10 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                                 horizontal: 6, vertical: 6),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  vibe.cardBg,
-                                  vibe.gradientStart.withValues(alpha: 0.1),
-                                  vibe.gradientEnd.withValues(alpha: 0.14),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(24),
+                              color: vibe.cardBg,
+                              borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                  color: vibe.glassBorder, width: 1.2),
+                                  color: vibe.glassBorder, width: 1.1),
                               boxShadow: vibe.cardShadow,
                             ),
                             child: Column(
@@ -304,7 +292,7 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                                   name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                     color: vibe.textPrimary,
@@ -315,11 +303,11 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                                   height: 34,
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: vibe.gradientEnd,
+                                      backgroundColor: vibe.gradientStart,
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(
                                           borderRadius:
-                                              BorderRadius.circular(12)),
+                                              BorderRadius.circular(11)),
                                     ),
                                     icon: const Icon(Icons.person_add_rounded,
                                         size: 16),
@@ -339,8 +327,8 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                     child: Text(
                       'All People',
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: vibe.textPrimary,
                       ),
@@ -361,7 +349,7 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
               child: Vibe3DTiltCard(
-                maxTilt: 0.025,
+                maxTilt: 0.024,
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
                   decoration: BoxDecoration(
@@ -381,7 +369,7 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                     ),
                     title: Text(
                       name,
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                         color: vibe.textPrimary,
@@ -391,7 +379,7 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                       email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         color: vibe.textSecondary,
                       ),
@@ -399,12 +387,11 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                     trailing: Container(
                       decoration: BoxDecoration(
                         gradient: vibe.primaryGradient,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: vibe.buttonShadow,
+                        borderRadius: BorderRadius.circular(11),
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.person_add_rounded,
-                            color: Colors.white, size: 20),
+                            color: Colors.white, size: 19),
                         onPressed: () => _addFriend(uid, name),
                       ),
                     ),
@@ -414,8 +401,8 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
             )
                 .animate(
                     delay: Duration(milliseconds: (index * 45).clamp(0, 320)))
-                .fadeIn(duration: 280.ms)
-                .slideX(begin: 0.06);
+                .fadeIn(duration: 260.ms)
+                .slideX(begin: 0.05);
           },
         );
       },
@@ -438,6 +425,8 @@ class _SegmentTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final vibe = context.vibe;
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -446,20 +435,18 @@ class _SegmentTab extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: selected
-                ? Colors.white.withValues(alpha: 0.94)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? vibe.gradientStart : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 label,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: selected ? context.vibe.gradientEnd : Colors.white,
+                  color: selected ? Colors.white : vibe.textSecondary,
                 ),
               ),
               if (badgeCount > 0) ...[
@@ -468,13 +455,13 @@ class _SegmentTab extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
-                    color: AppColors.accent,
+                    color: selected ? Colors.white : vibe.accent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     badgeCount > 9 ? '9+' : '$badgeCount',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: selected ? vibe.gradientStart : Colors.white,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),

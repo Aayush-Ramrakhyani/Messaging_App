@@ -11,11 +11,11 @@ import 'package:my_project1/splashscreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Global notifiers — AccountScreen writes to these to toggle dark mode or
-/// switch the active Vibe accent palette live across the app.
+/// switch the active Vibe palette live across the app.
 final ValueNotifier<ThemeMode> themeModeNotifier =
     ValueNotifier(ThemeMode.light);
 final ValueNotifier<VibePalette> paletteNotifier =
-    ValueNotifier(VibePalette.electric);
+    ValueNotifier(VibePalette.cobalt);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,9 +24,6 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    // Web Firestore uses IndexedDB persistence by default; if it gets into a
-    // bad state it throws INTERNAL ASSERTION FAILED. Disabling it on web
-    // prevents this entirely with no functional downside.
     if (kIsWeb) {
       FirebaseFirestore.instance.settings = const Settings(
         persistenceEnabled: false,
@@ -37,7 +34,7 @@ void main() async {
     return;
   }
 
-  // Restore saved theme mode & accent palette preference
+  // Restore saved theme mode & chat palette preference
   final prefs = await SharedPreferences.getInstance();
   final isDark = prefs.getBool('dark_mode') ?? false;
   themeModeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
@@ -46,14 +43,11 @@ void main() async {
   if (savedPalette != null) {
     paletteNotifier.value = VibePalette.values.firstWhere(
       (p) => p.name == savedPalette,
-      orElse: () => VibePalette.electric,
+      orElse: () => VibePalette.cobalt,
     );
   }
 
-  // Handle notification tap when app was terminated
-  FirebaseMessaging.instance.getInitialMessage().then((message) {
-    // Deep-link handling can be added here once named routes are set up
-  });
+  FirebaseMessaging.instance.getInitialMessage().then((message) {});
 
   runApp(const MyApp());
 }
@@ -73,7 +67,7 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.lightFor(palette),
           darkTheme: AppTheme.darkFor(palette),
           themeMode: themeModeNotifier.value,
-          themeAnimationDuration: const Duration(milliseconds: 350),
+          themeAnimationDuration: const Duration(milliseconds: 300),
           themeAnimationCurve: Curves.easeOutCubic,
           home: const SplashScreen(),
         );
@@ -96,7 +90,7 @@ class _FirebaseErrorApp extends StatelessWidget {
             padding: const EdgeInsets.all(24.0),
             child: Text(
               'Failed to initialize Firebase:\n$error',
-              style: const TextStyle(color: Colors.red, fontSize: 16),
+              style: const TextStyle(color: AppColors.error, fontSize: 16),
               textAlign: TextAlign.center,
             ),
           ),

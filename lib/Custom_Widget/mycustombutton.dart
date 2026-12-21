@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
 
-/// Tactile 3D-extruded gradient button that switches to a loading spinner
-/// while [isLoading] is true. Uses the active [VibeThemeColors] gradient.
+/// Tactile 3D-extruded primary action button using the active Signal/Telegram/iOS
+/// blue or slate palette without loud neon gradients.
 class GradientButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -49,31 +49,32 @@ class _GradientButtonState extends State<GradientButton> {
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOut,
         width: widget.width ?? double.infinity,
-        height: 54,
+        height: 52,
         transform: Matrix4.identity()
           ..translateByDouble(0.0, _pressed ? 2.5 : 0.0, 0.0, 1.0)
-          ..scaleByDouble(_pressed ? 0.985 : 1.0, _pressed ? 0.985 : 1.0, 1.0, 1.0),
+          ..scaleByDouble(
+              _pressed ? 0.985 : 1.0, _pressed ? 0.985 : 1.0, 1.0, 1.0),
         transformAlignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: _enabled || widget.isLoading
               ? vibe.primaryGradient
               : LinearGradient(
                   colors: [
-                    Colors.grey.withValues(alpha: 0.5),
-                    Colors.grey.withValues(alpha: 0.4),
+                    vibe.textHint.withValues(alpha: 0.45),
+                    vibe.textHint.withValues(alpha: 0.35),
                   ],
                 ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: Colors.white.withValues(alpha: _pressed ? 0.14 : 0.28),
+            color: Colors.white.withValues(alpha: _pressed ? 0.12 : 0.22),
             width: 1,
           ),
           boxShadow: (_enabled && !_pressed)
               ? [
                   ...vibe.buttonShadow,
                   BoxShadow(
-                    color: vibe.gradientEnd.withValues(alpha: 0.45),
-                    offset: const Offset(0, 4),
+                    color: vibe.gradientEnd.withValues(alpha: 0.42),
+                    offset: const Offset(0, 3),
                     blurRadius: 0,
                   ),
                 ]
@@ -93,16 +94,16 @@ class _GradientButtonState extends State<GradientButton> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (widget.icon != null) ...[
-                      Icon(widget.icon, color: Colors.white, size: 19),
+                      Icon(widget.icon, color: Colors.white, size: 18),
                       const SizedBox(width: 8),
                     ],
                     Text(
                       widget.text,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
+                        fontSize: 15.5,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 0.3,
+                        letterSpacing: 0.2,
                       ),
                     ),
                   ],

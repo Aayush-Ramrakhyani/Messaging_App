@@ -13,8 +13,8 @@ import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 
-/// Group chat screen with sequential message grouping, long-press reactions,
-/// and zoomable photo previews.
+/// Group chat screen with sequential message grouping, Signal/Telegram clean
+/// bubbles, long-press reactions, and zoomable photo previews.
 class GroupChatScreen extends StatefulWidget {
   final String groupId;
   final String groupName;
@@ -42,7 +42,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   final _picker = ImagePicker();
   bool _isSending = false;
 
-  static const _reactionEmojis = ['❤️', '😂', '😮', '👍', '🔥'];
+  static const _reactionEmojis = ['👍', '🔥', '😂', '😮', '💙'];
 
   @override
   void dispose() {
@@ -51,14 +51,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     super.dispose();
   }
 
+  // Cohesive blue/cyan/amber/slate sender labels (zero purple, red, or green).
   Color _senderColor(String name) {
     const palette = [
-      Color(0xFF4A90D9),
-      Color(0xFF7B2FBE),
-      Color(0xFFE67E22),
-      Color(0xFF27AE60),
-      Color(0xFFE74C3C),
-      Color(0xFF16A085),
+      Color(0xFF3A76F0),
+      Color(0xFF0284C7),
+      Color(0xFFD97706),
+      Color(0xFF0891B2),
+      Color(0xFF475569),
+      Color(0xFFB45309),
     ];
     return palette[name.hashCode.abs() % palette.length];
   }
@@ -267,427 +268,414 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   Widget build(BuildContext context) {
     final vibe = context.vibe;
+    final sentColor = context.isDark ? vibe.darkBubble : vibe.gradientStart;
 
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.4,
-        animate: false,
-        child: Column(
-          children: [
-            VibeHeader(
-              title: widget.groupName,
-              subtitle: 'Group conversation',
-              leading: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Center(
-                  child: Text(
-                    widget.groupName.isNotEmpty
-                        ? widget.groupName[0].toUpperCase()
-                        : 'G',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          VibeHeader(
+            title: widget.groupName,
+            subtitle: 'Group conversation',
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: vibe.diagonalGradient,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Center(
+                child: Text(
+                  widget.groupName.isNotEmpty
+                      ? widget.groupName[0].toUpperCase()
+                      : 'G',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ),
+          ),
 
-            Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: _firestore
-                    .collection('groups')
-                    .doc(widget.groupId)
-                    .collection('messages')
-                    .orderBy('timestamp', descending: true)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError) {
-                    return const VibeEmptyState(
-                      icon: Icons.error_outline_rounded,
-                      title: 'Error loading messages',
-                      subtitle: 'Please try again.',
-                    );
-                  }
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: _firestore
+                  .collection('groups')
+                  .doc(widget.groupId)
+                  .collection('messages')
+                  .orderBy('timestamp', descending: true)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return const VibeEmptyState(
+                    icon: Icons.error_outline_rounded,
+                    title: 'Error loading messages',
+                    subtitle: 'Please try again.',
+                  );
+                }
 
-                  final docs = snapshot.data?.docs ?? [];
-                  final messages =
-                      docs.map((d) => d.data() as Map<String, dynamic>).toList();
+                final docs = snapshot.data?.docs ?? [];
+                final messages =
+                    docs.map((d) => d.data() as Map<String, dynamic>).toList();
 
-                  if (messages.isEmpty) {
-                    return const VibeEmptyState(
-                      icon: Icons.waving_hand_rounded,
-                      title: 'No messages yet',
-                      subtitle: 'Say hello to the group!',
-                    );
-                  }
+                if (messages.isEmpty) {
+                  return const VibeEmptyState(
+                    icon: Icons.waving_hand_rounded,
+                    title: 'No messages yet',
+                    subtitle: 'Say hello to the group!',
+                  );
+                }
 
-                  String previousDate = '';
-                  return ListView.builder(
-                    controller: _scrollController,
-                    reverse: true,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = messages[index];
-                      final doc = docs[index];
-                      final isMe = msg['senderId'] == widget.myId;
-                      final isFirst = _isFirstInGroup(messages, index);
-                      final isLast = _isLastInGroup(messages, index);
-                      final senderName = msg['senderName'] as String? ?? '';
-                      final senderPic = msg['senderPic'] as String? ?? '';
-                      final type = msg['type'] as String? ?? 'text';
-                      final text = msg['text'] as String? ?? '';
-                      final imageUrl = msg['imageUrl'] as String?;
-                      final timestamp = msg['timestamp'] as Timestamp?;
-                      final reactions = Map<String, dynamic>.from(
-                          (msg['reactions'] as Map?) ?? {});
+                String previousDate = '';
+                return ListView.builder(
+                  controller: _scrollController,
+                  reverse: true,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final msg = messages[index];
+                    final doc = docs[index];
+                    final isMe = msg['senderId'] == widget.myId;
+                    final isFirst = _isFirstInGroup(messages, index);
+                    final isLast = _isLastInGroup(messages, index);
+                    final senderName = msg['senderName'] as String? ?? '';
+                    final senderPic = msg['senderPic'] as String? ?? '';
+                    final type = msg['type'] as String? ?? 'text';
+                    final text = msg['text'] as String? ?? '';
+                    final imageUrl = msg['imageUrl'] as String?;
+                    final timestamp = msg['timestamp'] as Timestamp?;
+                    final reactions = Map<String, dynamic>.from(
+                        (msg['reactions'] as Map?) ?? {});
 
-                      final dateStr =
-                          timestamp != null ? _formatDate(timestamp) : '';
-                      final showDate =
-                          dateStr.isNotEmpty && dateStr != previousDate;
-                      previousDate = dateStr;
+                    final dateStr =
+                        timestamp != null ? _formatDate(timestamp) : '';
+                    final showDate =
+                        dateStr.isNotEmpty && dateStr != previousDate;
+                    previousDate = dateStr;
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (showDate)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Center(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: vibe.elevatedBg,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: vibe.glassBorder),
-                                  ),
-                                  child: Text(
-                                    dateStr,
-                                    style: GoogleFonts.poppins(
-                                      color: vibe.textSecondary,
-                                      fontSize: 11.5,
-                                    ),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (showDate)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: vibe.elevatedBg,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: vibe.glassBorder),
+                                ),
+                                child: Text(
+                                  dateStr,
+                                  style: GoogleFonts.inter(
+                                    color: vibe.textSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
                             ),
-                          Container(
-                            margin: EdgeInsets.only(
-                              bottom: isLast ? 8 : 2,
-                              top: isFirst && !showDate ? 4 : 0,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: isMe
-                                  ? MainAxisAlignment.end
-                                  : MainAxisAlignment.start,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (!isMe) ...[
-                                  if (isLast)
-                                    VibeAvatar(
-                                      imageUrl: senderPic,
-                                      name: senderName,
-                                      radius: 16,
-                                    )
-                                  else
-                                    const SizedBox(width: 32),
-                                  const SizedBox(width: 6),
-                                ],
-                                Flexible(
-                                  child: GestureDetector(
-                                    onLongPress: () => _showReactionPicker(
-                                        doc.reference, reactions),
-                                    child: Column(
-                                      crossAxisAlignment: isMe
-                                          ? CrossAxisAlignment.end
-                                          : CrossAxisAlignment.start,
-                                      children: [
-                                        if (!isMe && isFirst)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                                left: 4, bottom: 2),
-                                            child: Text(
-                                              senderName,
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                color: _senderColor(senderName),
-                                              ),
+                          ),
+                        Container(
+                          margin: EdgeInsets.only(
+                            bottom: isLast ? 8 : 2,
+                            top: isFirst && !showDate ? 4 : 0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: isMe
+                                ? MainAxisAlignment.end
+                                : MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (!isMe) ...[
+                                if (isLast)
+                                  VibeAvatar(
+                                    imageUrl: senderPic,
+                                    name: senderName,
+                                    radius: 16,
+                                  )
+                                else
+                                  const SizedBox(width: 32),
+                                const SizedBox(width: 6),
+                              ],
+                              Flexible(
+                                child: GestureDetector(
+                                  onLongPress: () => _showReactionPicker(
+                                      doc.reference, reactions),
+                                  child: Column(
+                                    crossAxisAlignment: isMe
+                                        ? CrossAxisAlignment.end
+                                        : CrossAxisAlignment.start,
+                                    children: [
+                                      if (!isMe && isFirst)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                              left: 4, bottom: 2),
+                                          child: Text(
+                                            senderName,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: _senderColor(senderName),
                                             ),
                                           ),
-                                        Container(
-                                          constraints: BoxConstraints(
-                                            maxWidth: MediaQuery.of(context)
-                                                    .size
-                                                    .width *
-                                                0.66,
-                                          ),
-                                          padding: type == 'image'
-                                              ? const EdgeInsets.all(4)
-                                              : const EdgeInsets.symmetric(
-                                                  horizontal: 12, vertical: 8),
-                                          decoration: BoxDecoration(
-                                            gradient: isMe
-                                                ? vibe.sentBubbleGradient
-                                                : null,
-                                            color: isMe
-                                                ? null
-                                                : vibe.receivedBubble,
-                                            borderRadius:
-                                                _bubbleRadius(isMe, isLast),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: (isMe
-                                                        ? vibe.gradientEnd
-                                                        : Colors.black)
-                                                    .withValues(alpha: 0.08),
-                                                blurRadius: 6,
-                                                offset: const Offset(0, 2),
-                                              ),
-                                            ],
-                                          ),
-                                          child: type == 'image' &&
-                                                  imageUrl != null
-                                              ? GestureDetector(
-                                                  onTap: () => Navigator.push(
-                                                    context,
-                                                    FadePageRoute(
-                                                      page: _GroupImageViewer(
-                                                        imageUrl: imageUrl,
-                                                        heroTag:
-                                                            'gchat_${doc.id}',
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  child: Hero(
-                                                    tag: 'gchat_${doc.id}',
-                                                    child: ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              10),
-                                                      child: Image.network(
-                                                        imageUrl,
-                                                        width: 200,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (_, __,
-                                                                ___) =>
-                                                            const Icon(
-                                                                Icons
-                                                                    .broken_image,
-                                                                size: 50),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                )
-                                              : Column(
-                                                  crossAxisAlignment: isMe
-                                                      ? CrossAxisAlignment.end
-                                                      : CrossAxisAlignment
-                                                          .start,
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      text,
-                                                      style:
-                                                          GoogleFonts.poppins(
-                                                        fontSize: 14,
-                                                        color: isMe
-                                                            ? Colors.white
-                                                            : vibe.textPrimary,
-                                                      ),
-                                                    ),
-                                                    if (timestamp != null) ...[
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        DateFormat('h:mm a')
-                                                            .format(timestamp
-                                                                .toDate()),
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          color: isMe
-                                                              ? Colors.white70
-                                                              : vibe
-                                                                  .textSecondary,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ],
-                                                ),
                                         ),
-                                        if (reactions.isNotEmpty)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 3),
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: vibe.cardBg,
-                                                borderRadius:
-                                                    BorderRadius.circular(14),
-                                                border: Border.all(
-                                                    color: vibe.glassBorder),
-                                              ),
-                                              child: Row(
+                                      Container(
+                                        constraints: BoxConstraints(
+                                          maxWidth: MediaQuery.of(context)
+                                                  .size
+                                                  .width *
+                                              0.68,
+                                        ),
+                                        padding: type == 'image'
+                                            ? const EdgeInsets.all(4)
+                                            : const EdgeInsets.symmetric(
+                                                horizontal: 13, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: isMe
+                                              ? sentColor
+                                              : vibe.receivedBubble,
+                                          borderRadius:
+                                              _bubbleRadius(isMe, isLast),
+                                        ),
+                                        child: type == 'image' &&
+                                                imageUrl != null
+                                            ? GestureDetector(
+                                                onTap: () => Navigator.push(
+                                                  context,
+                                                  FadePageRoute(
+                                                    page: _GroupImageViewer(
+                                                      imageUrl: imageUrl,
+                                                      heroTag:
+                                                          'gchat_${doc.id}',
+                                                    ),
+                                                  ),
+                                                ),
+                                                child: Hero(
+                                                  tag: 'gchat_${doc.id}',
+                                                  child: ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                    child: Image.network(
+                                                      imageUrl,
+                                                      width: 200,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, __,
+                                                              ___) =>
+                                                          const Icon(
+                                                              Icons
+                                                                  .broken_image,
+                                                              size: 50),
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                            : Column(
+                                                crossAxisAlignment: isMe
+                                                    ? CrossAxisAlignment.end
+                                                    : CrossAxisAlignment.start,
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  for (final e in reactions
-                                                      .values
-                                                      .map((v) => v.toString())
-                                                      .toSet()
-                                                      .take(3))
-                                                    Text(e,
-                                                        style: const TextStyle(
-                                                            fontSize: 13)),
-                                                  if (reactions.length > 1) ...[
-                                                    const SizedBox(width: 4),
-                                                    Text(
-                                                      '${reactions.length}',
-                                                      style:
-                                                          GoogleFonts.poppins(
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color:
-                                                            vibe.textSecondary,
-                                                      ),
+                                                  Text(
+                                                    text,
+                                                    style: GoogleFonts.inter(
+                                                      fontSize: 14.5,
+                                                      height: 1.35,
+                                                      color: isMe
+                                                          ? Colors.white
+                                                          : vibe.textPrimary,
+                                                    ),
+                                                  ),
+                                                  if (timestamp != null) ...[
+                                                    const SizedBox(height: 2),
+                                                    Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Text(
+                                                          DateFormat('h:mm a')
+                                                              .format(timestamp
+                                                                  .toDate()),
+                                                          style: TextStyle(
+                                                            fontSize: 10,
+                                                            color: isMe
+                                                                ? Colors.white70
+                                                                : vibe
+                                                                    .textSecondary,
+                                                          ),
+                                                        ),
+                                                        if (isMe) ...[
+                                                          const SizedBox(
+                                                              width: 3),
+                                                          const Icon(
+                                                            Icons
+                                                                .done_all_rounded,
+                                                            size: 13,
+                                                            color:
+                                                                Colors.white70,
+                                                          ),
+                                                        ],
+                                                      ],
                                                     ),
                                                   ],
                                                 ],
                                               ),
+                                      ),
+                                      if (reactions.isNotEmpty)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 3),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: vibe.cardBg,
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                  color: vibe.glassBorder),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                for (final e in reactions.values
+                                                    .map((v) => v.toString())
+                                                    .toSet()
+                                                    .take(3))
+                                                  Text(e,
+                                                      style: const TextStyle(
+                                                          fontSize: 13)),
+                                                if (reactions.length > 1) ...[
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    '${reactions.length}',
+                                                    style: GoogleFonts.inter(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: vibe.textSecondary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
                                             ),
                                           ),
-                                      ],
-                                    ),
+                                        ),
+                                    ],
                                   ),
                                 ),
-                                if (isMe) const SizedBox(width: 4),
-                              ],
-                            ),
+                              ),
+                              if (isMe) const SizedBox(width: 4),
+                            ],
                           ),
-                        ],
-                      )
-                          .animate()
-                          .slideX(
-                            begin: isMe ? 0.1 : -0.1,
-                            duration: 200.ms,
-                            curve: Curves.easeOutCubic,
-                          )
-                          .fadeIn(duration: 180.ms);
-                    },
-                  );
-                },
-              ),
+                        ),
+                      ],
+                    )
+                        .animate()
+                        .slideX(
+                          begin: isMe ? 0.08 : -0.08,
+                          duration: 180.ms,
+                          curve: Curves.easeOutCubic,
+                        )
+                        .fadeIn(duration: 160.ms);
+                  },
+                );
+              },
             ),
+          ),
 
-            // Input bar
-            Container(
-              decoration: BoxDecoration(
-                color: vibe.cardBg,
-                border: Border(top: BorderSide(color: vibe.divider)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 12,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.image_outlined,
-                            color: vibe.gradientStart),
-                        onPressed: _isSending ? null : _sendImage,
-                      ),
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: vibe.scaffoldBg,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: vibe.border),
+          Container(
+            decoration: BoxDecoration(
+              color: vibe.cardBg,
+              border: Border(top: BorderSide(color: vibe.divider)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.add_photo_alternate_outlined,
+                          color: vibe.textSecondary),
+                      onPressed: _isSending ? null : _sendImage,
+                    ),
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: vibe.elevatedBg,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: vibe.border),
+                        ),
+                        child: TextField(
+                          controller: _controller,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _sendMessage(),
+                          style: GoogleFonts.inter(
+                            fontSize: 14.5,
+                            color: vibe.textPrimary,
                           ),
-                          child: TextField(
-                            controller: _controller,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _sendMessage(),
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              color: vibe.textPrimary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Message…',
-                              hintStyle:
-                                  GoogleFonts.poppins(color: vibe.textHint),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              filled: false,
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
-                            ),
+                          decoration: InputDecoration(
+                            hintText: 'Message',
+                            hintStyle:
+                                GoogleFonts.inter(color: vibe.textHint),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      _isSending
-                          ? SizedBox(
-                              width: 42,
-                              height: 42,
-                              child: Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: vibe.gradientEnd,
-                                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    _isSending
+                        ? SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: vibe.gradientStart,
                                 ),
                               ),
-                            )
-                          : Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                gradient: vibe.primaryGradient,
-                                shape: BoxShape.circle,
-                                boxShadow: vibe.buttonShadow,
-                              ),
-                              child: IconButton(
-                                padding: EdgeInsets.zero,
-                                icon: const Icon(Icons.send_rounded,
-                                    color: Colors.white, size: 20),
-                                onPressed: _sendMessage,
-                              ),
                             ),
-                    ],
-                  ),
+                          )
+                        : Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              gradient: vibe.primaryGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.arrow_upward_rounded,
+                                  color: Colors.white, size: 21),
+                              onPressed: _sendMessage,
+                            ),
+                          ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

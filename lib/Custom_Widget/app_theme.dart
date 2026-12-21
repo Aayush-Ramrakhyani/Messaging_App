@@ -13,6 +13,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
   final VibePalette palette;
   final Color gradientStart;
   final Color gradientEnd;
+  final Color darkBubble;
   final Color accent;
   final Color auroraGlow;
   final Color scaffoldBg;
@@ -34,6 +35,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
     required this.palette,
     required this.gradientStart,
     required this.gradientEnd,
+    required this.darkBubble,
     required this.accent,
     required this.auroraGlow,
     required this.scaffoldBg,
@@ -58,31 +60,32 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
       palette: palette,
       gradientStart: spec.gradientStart,
       gradientEnd: spec.gradientEnd,
+      darkBubble: spec.darkBubble,
       accent: spec.accent,
       auroraGlow: spec.auroraGlow,
       scaffoldBg: isDark ? AppColors.bgDark : AppColors.bgLight,
       cardBg: isDark ? AppColors.cardDark : AppColors.cardLight,
-      elevatedBg: isDark ? AppColors.elevatedDark : const Color(0xFFFFFFFF),
+      elevatedBg: isDark ? AppColors.elevatedDark : AppColors.elevatedLight,
       glassBg: isDark
-          ? const Color(0xFF131F38).withValues(alpha: 0.72)
-          : Colors.white.withValues(alpha: 0.78),
+          ? const Color(0xFF161D29).withValues(alpha: 0.84)
+          : Colors.white.withValues(alpha: 0.88),
       glassBorder: isDark
-          ? Colors.white.withValues(alpha: 0.12)
-          : Colors.white.withValues(alpha: 0.75),
-      textPrimary: isDark ? Colors.white : AppColors.textPrimary,
+          ? Colors.white.withValues(alpha: 0.08)
+          : const Color(0xFFE3E8EB),
+      textPrimary: isDark ? const Color(0xFFF1F5F9) : AppColors.textPrimary,
       textSecondary:
           isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary,
-      textHint: isDark ? Colors.white38 : AppColors.textHint,
+      textHint: isDark ? const Color(0xFF475569) : AppColors.textHint,
       receivedBubble:
           isDark ? AppColors.receivedBubbleDark : AppColors.receivedBubble,
-      divider: isDark ? Colors.white12 : AppColors.divider,
+      divider: isDark ? Colors.white10 : AppColors.divider,
       border: isDark ? Colors.white12 : AppColors.border,
-      shimmerBase: isDark ? const Color(0xFF162032) : const Color(0xFFE2E8F0),
+      shimmerBase: isDark ? const Color(0xFF161D29) : const Color(0xFFE3E8EB),
       shimmerHighlight:
-          isDark ? const Color(0xFF23324D) : const Color(0xFFF8FAFC),
+          isDark ? const Color(0xFF1E2738) : const Color(0xFFF7F8FA),
       shadowColor: isDark
-          ? Colors.black.withValues(alpha: 0.45)
-          : spec.gradientStart.withValues(alpha: 0.14),
+          ? Colors.black.withValues(alpha: 0.36)
+          : const Color(0xFF0F141C).withValues(alpha: 0.06),
     );
   }
 
@@ -119,16 +122,16 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
   List<BoxShadow> get cardShadow => [
         BoxShadow(
           color: shadowColor,
-          blurRadius: 22,
-          offset: const Offset(0, 8),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
         ),
       ];
 
   List<BoxShadow> get buttonShadow => [
         BoxShadow(
-          color: gradientEnd.withValues(alpha: 0.38),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
+          color: gradientEnd.withValues(alpha: 0.28),
+          blurRadius: 14,
+          offset: const Offset(0, 6),
         ),
       ];
 
@@ -137,6 +140,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
     VibePalette? palette,
     Color? gradientStart,
     Color? gradientEnd,
+    Color? darkBubble,
     Color? accent,
     Color? auroraGlow,
     Color? scaffoldBg,
@@ -158,6 +162,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
       palette: palette ?? this.palette,
       gradientStart: gradientStart ?? this.gradientStart,
       gradientEnd: gradientEnd ?? this.gradientEnd,
+      darkBubble: darkBubble ?? this.darkBubble,
       accent: accent ?? this.accent,
       auroraGlow: auroraGlow ?? this.auroraGlow,
       scaffoldBg: scaffoldBg ?? this.scaffoldBg,
@@ -184,6 +189,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
       palette: t < 0.5 ? palette : other.palette,
       gradientStart: Color.lerp(gradientStart, other.gradientStart, t)!,
       gradientEnd: Color.lerp(gradientEnd, other.gradientEnd, t)!,
+      darkBubble: Color.lerp(darkBubble, other.darkBubble, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       auroraGlow: Color.lerp(auroraGlow, other.auroraGlow, t)!,
       scaffoldBg: Color.lerp(scaffoldBg, other.scaffoldBg, t)!,
@@ -211,14 +217,13 @@ extension VibeThemeContext on BuildContext {
 
   VibeThemeColors get vibe =>
       Theme.of(this).extension<VibeThemeColors>() ??
-      VibeThemeColors.from(VibePalette.electric, isDark: isDark);
+      VibeThemeColors.from(VibePalette.cobalt, isDark: isDark);
 }
 
 /// Material 3 theme definitions for light and dark modes.
-/// Both themes support all [VibePalette] variants via [VibeThemeColors].
 class AppTheme {
-  static ThemeData get light => lightFor(VibePalette.electric);
-  static ThemeData get dark => darkFor(VibePalette.electric);
+  static ThemeData get light => lightFor(VibePalette.cobalt);
+  static ThemeData get dark => darkFor(VibePalette.cobalt);
 
   static ThemeData lightFor(VibePalette palette) =>
       _build(palette: palette, isDark: false);
@@ -232,10 +237,10 @@ class AppTheme {
   }) {
     final tokens = VibeThemeColors.from(palette, isDark: isDark);
     final baseText = isDark
-        ? GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme)
-        : GoogleFonts.poppinsTextTheme();
+        ? GoogleFonts.interTextTheme(ThemeData.dark().textTheme)
+        : GoogleFonts.interTextTheme();
 
-    final displayStyle = GoogleFonts.outfit(
+    final displayStyle = GoogleFonts.plusJakartaSans(
       fontWeight: FontWeight.w700,
       color: tokens.textPrimary,
     );
@@ -255,7 +260,7 @@ class AppTheme {
     final colorScheme = isDark
         ? ColorScheme.dark(
             primary: tokens.gradientStart,
-            secondary: tokens.gradientEnd,
+            secondary: tokens.auroraGlow,
             tertiary: tokens.accent,
             surface: tokens.cardBg,
             error: AppColors.error,
@@ -263,8 +268,8 @@ class AppTheme {
             onSurface: tokens.textPrimary,
           )
         : ColorScheme.light(
-            primary: tokens.gradientEnd,
-            secondary: tokens.gradientStart,
+            primary: tokens.gradientStart,
+            secondary: tokens.gradientEnd,
             tertiary: tokens.accent,
             surface: tokens.cardBg,
             error: AppColors.error,
@@ -281,21 +286,22 @@ class AppTheme {
       extensions: [tokens],
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: tokens.textPrimary,
         elevation: 0,
         centerTitle: false,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: GoogleFonts.outfit(
+        systemOverlayStyle:
+            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        titleTextStyle: GoogleFonts.plusJakartaSans(
           fontSize: 19,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          color: tokens.textPrimary,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: tokens.textPrimary),
       ),
       cardTheme: CardThemeData(
         color: tokens.cardBg,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         margin: EdgeInsets.zero,
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -312,7 +318,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: tokens.gradientStart, width: 2),
+          borderSide: BorderSide(color: tokens.gradientStart, width: 1.8),
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -323,7 +329,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: tokens.gradientEnd,
+          backgroundColor: tokens.gradientStart,
           foregroundColor: Colors.white,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -331,13 +337,13 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: tokens.gradientEnd,
+        backgroundColor: tokens.gradientStart,
         foregroundColor: Colors.white,
-        elevation: lerpDouble(4, 2, isDark ? 1 : 0),
+        elevation: lerpDouble(3, 2, isDark ? 1 : 0),
       ),
       dividerColor: tokens.divider,
       listTileTheme: ListTileThemeData(
-        iconColor: tokens.gradientEnd,
+        iconColor: tokens.gradientStart,
       ),
     );
   }

@@ -17,7 +17,7 @@ import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/dashboardscreen.dart';
 
 /// Edit profile screen — lets the user change their display name and
-/// profile picture over an Aurora glassmorphic backdrop.
+/// profile picture with clean blue-slate glass styling.
 // ignore: must_be_immutable
 class MyProfileScreen extends StatefulWidget {
   User? user;
@@ -135,12 +135,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
     return Scaffold(
       body: AuroraBackground(
-        topIntensity: 0.95,
+        topIntensity: 0.65,
         child: Column(
           children: [
             const VibeHeader(
               title: 'Edit Profile',
-              subtitle: 'Keep your identity up to date',
+              subtitle: 'Keep your profile up to date',
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -197,7 +197,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     const SizedBox(height: 12),
                     Text(
                       username ?? '',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: vibe.textPrimary,
@@ -206,16 +206,16 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     const SizedBox(height: 22),
                     Vibe3DTiltCard(
                       maxTilt: 0.03,
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(22),
                       child: GlassContainer(
-                        borderRadius: 26,
+                        borderRadius: 22,
                         padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Account Info',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
                                 color: vibe.textPrimary,

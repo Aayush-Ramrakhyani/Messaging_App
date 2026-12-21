@@ -17,7 +17,6 @@ import 'package:my_project1/dashboardscreen.dart';
 
 /// Create or edit a post.
 /// [document1] == null → create mode; [document1] != null → edit mode.
-/// [showBackButton] defaults to edit mode so embedded Dashboard tabs omit it.
 // ignore: must_be_immutable
 class MyPostScreen extends StatefulWidget {
   User? user;
@@ -93,7 +92,7 @@ class _MyPostScreenState extends State<MyPostScreen> {
       context: context,
       backgroundColor: vibe.cardBg,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -114,7 +113,7 @@ class _MyPostScreenState extends State<MyPostScreen> {
                 leading: Icon(Icons.photo_library_rounded,
                     color: vibe.gradientStart),
                 title: Text('Choose from Gallery',
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                         fontWeight: FontWeight.w500, color: vibe.textPrimary)),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -123,9 +122,9 @@ class _MyPostScreenState extends State<MyPostScreen> {
               ),
               ListTile(
                 leading:
-                    Icon(Icons.camera_alt_rounded, color: vibe.gradientEnd),
+                    Icon(Icons.camera_alt_rounded, color: vibe.gradientStart),
                 title: Text('Take a Photo',
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                         fontWeight: FontWeight.w500, color: vibe.textPrimary)),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -231,152 +230,153 @@ class _MyPostScreenState extends State<MyPostScreen> {
     }
 
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.55,
-        animate: false,
-        child: Column(
-          children: [
-            VibeHeader(
-              title: _isEditMode ? 'Edit Post' : 'Create Post',
-              subtitle: _isEditMode
-                  ? 'Refine your caption or photo'
-                  : 'Share a moment with your circle',
-              showBack: showBack,
-              onBack: () => Navigator.pop(context),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                    20, 20, 20, showBack ? 32 : 104),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Vibe3DTiltCard(
-                      maxTilt: 0.04,
-                      borderRadius: BorderRadius.circular(22),
-                      child: GestureDetector(
-                        onTap: _showSourcePicker,
-                        child: Container(
-                          height: 260,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: vibe.cardBg,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: hasImage
-                                  ? vibe.gradientStart.withValues(alpha: 0.4)
-                                  : vibe.border,
-                              width: 1.5,
-                            ),
-                            boxShadow: vibe.cardShadow,
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          VibeHeader(
+            title: _isEditMode ? 'Edit Post' : 'Create Post',
+            subtitle: _isEditMode
+                ? 'Update your caption or photo'
+                : 'Share a moment with your friends',
+            showBack: showBack,
+            onBack: () => Navigator.pop(context),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding:
+                  EdgeInsets.fromLTRB(20, 20, 20, showBack ? 32 : 104),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Vibe3DTiltCard(
+                    maxTilt: 0.035,
+                    borderRadius: BorderRadius.circular(20),
+                    child: GestureDetector(
+                      onTap: _showSourcePicker,
+                      child: Container(
+                        height: 256,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: vibe.cardBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: hasImage
+                                ? vibe.gradientStart.withValues(alpha: 0.4)
+                                : vibe.border,
+                            width: 1.3,
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              imagePreview,
-                              if (hasImage)
-                                Positioned(
-                                  right: 12,
-                                  bottom: 12,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.55),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.edit_rounded,
-                                            color: Colors.white, size: 15),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          'Change',
-                                          style: GoogleFonts.poppins(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                          ),
+                          boxShadow: vibe.cardShadow,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            imagePreview,
+                            if (hasImage)
+                              Positioned(
+                                right: 12,
+                                bottom: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.edit_rounded,
+                                          color: Colors.white, size: 15),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        'Change',
+                                        style: GoogleFonts.inter(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
                       ),
-                    ).animate().fadeIn(delay: 90.ms).slideY(begin: 0.08),
-                    const SizedBox(height: 18),
-                    GlassContainer(
-                      borderRadius: 20,
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Caption',
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                  color: vibe.textPrimary,
-                                ),
+                    ),
+                  ).animate().fadeIn(delay: 90.ms).slideY(begin: 0.08),
+                  const SizedBox(height: 18),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: vibe.cardBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: vibe.glassBorder),
+                      boxShadow: vibe.cardShadow,
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Caption',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                                color: vibe.textPrimary,
                               ),
-                              Text(
-                                '${_captionController.text.length}/300',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: vibe.textSecondary,
-                                ),
+                            ),
+                            Text(
+                              '${_captionController.text.length}/300',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: vibe.textSecondary,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _captionController,
-                            maxLines: 4,
-                            maxLength: 300,
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              color: vibe.textPrimary,
                             ),
-                            decoration: InputDecoration(
-                              counterText: '',
-                              hintText: 'Write something about your post...',
-                              hintStyle: GoogleFonts.poppins(
-                                  color: vibe.textHint, fontSize: 14),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              filled: false,
-                              contentPadding: EdgeInsets.zero,
-                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _captionController,
+                          maxLines: 4,
+                          maxLength: 300,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            color: vibe.textPrimary,
                           ),
-                        ],
-                      ),
-                    ).animate().fadeIn(delay: 160.ms).slideY(begin: 0.08),
-                    const SizedBox(height: 22),
-                    GradientButton(
-                      text: _isEditMode ? 'Update Post' : 'Share Post',
-                      onPressed: _isLoading ? null : _uploadPost,
-                      isLoading: _isLoading,
-                      icon: _isEditMode
-                          ? Icons.check_circle_outline_rounded
-                          : Icons.send_rounded,
-                    ).animate().fadeIn(delay: 220.ms),
-                  ],
-                ),
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: 'Write something about your post...',
+                            hintStyle: GoogleFonts.inter(
+                                color: vibe.textHint, fontSize: 14),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 160.ms).slideY(begin: 0.08),
+                  const SizedBox(height: 22),
+                  GradientButton(
+                    text: _isEditMode ? 'Update Post' : 'Share Post',
+                    onPressed: _isLoading ? null : _uploadPost,
+                    isLoading: _isLoading,
+                    icon: _isEditMode
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.send_rounded,
+                  ).animate().fadeIn(delay: 220.ms),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -387,20 +387,19 @@ class _MyPostScreenState extends State<MyPostScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: 68,
-          height: 68,
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
-            gradient: vibe.diagonalGradient,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: vibe.buttonShadow,
+            color: vibe.gradientStart.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(18),
           ),
-          child: const Icon(Icons.add_photo_alternate_outlined,
-              color: Colors.white, size: 34),
+          child: Icon(Icons.add_photo_alternate_outlined,
+              color: vibe.gradientStart, size: 32),
         ),
         const SizedBox(height: 14),
         Text(
           'Tap to choose a photo',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.plusJakartaSans(
             color: vibe.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 15,
@@ -409,7 +408,7 @@ class _MyPostScreenState extends State<MyPostScreen> {
         const SizedBox(height: 2),
         Text(
           'Gallery or Camera',
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             color: vibe.textSecondary,
             fontSize: 12,
           ),

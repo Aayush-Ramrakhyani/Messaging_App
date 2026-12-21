@@ -1,20 +1,22 @@
 // Vibe — Social & Messaging App
 import 'package:flutter/material.dart';
 
-/// Selectable colour palettes that users can switch live from Settings.
+/// Selectable chat-inspired palettes (zero purple, red, or green).
+/// Modeled on Signal, Telegram, iMessage, and Minimalist Slate dark/light systems.
 enum VibePalette {
-  electric,
-  ocean,
-  sunset,
-  emerald,
+  cobalt,
+  sky,
+  azure,
+  graphite,
 }
 
-/// Colour specification for a single Vibe accent theme.
+/// Colour specification for a Vibe theme preset.
 class VibePaletteSpec {
   final String name;
   final String subtitle;
   final Color gradientStart;
   final Color gradientEnd;
+  final Color darkBubble;
   final Color accent;
   final Color auroraGlow;
 
@@ -23,87 +25,93 @@ class VibePaletteSpec {
     required this.subtitle,
     required this.gradientStart,
     required this.gradientEnd,
+    required this.darkBubble,
     required this.accent,
     required this.auroraGlow,
   });
 }
 
-/// Central colour palette for the Vibe app.
-/// Default palette: sky-blue (#4A90D9) → deep violet (#7B2FBE).
-/// For theme-aware surfaces and live palette switching, prefer `context.vibe`.
+/// Central neutral + blue-slate palette for the Vibe app.
+/// Inspired by Signal (#3A76F0), Telegram (#24A1DE / #0E1621), and iMessage (#007AFF).
 class AppColors {
   // ── Selectable Palettes ─────────────────────────────────────────────────
   static const Map<VibePalette, VibePaletteSpec> palettes = {
-    VibePalette.electric: VibePaletteSpec(
-      name: 'Electric Vibe',
-      subtitle: 'Sky blue to deep violet',
-      gradientStart: Color(0xFF4A90D9),
-      gradientEnd: Color(0xFF7B2FBE),
-      accent: Color(0xFFFF6B6B),
-      auroraGlow: Color(0xFF26D0CE),
+    VibePalette.cobalt: VibePaletteSpec(
+      name: 'Signal Blue',
+      subtitle: 'Crisp cobalt & cool slate',
+      gradientStart: Color(0xFF3A76F0),
+      gradientEnd: Color(0xFF2563EB),
+      darkBubble: Color(0xFF2563EB),
+      accent: Color(0xFFF59E0B),
+      auroraGlow: Color(0xFF60A5FA),
     ),
-    VibePalette.ocean: VibePaletteSpec(
-      name: 'Oceanic Aurora',
-      subtitle: 'Midnight indigo to cyan',
-      gradientStart: Color(0xFF1A2980),
-      gradientEnd: Color(0xFF26D0CE),
-      accent: Color(0xFFFF758C),
-      auroraGlow: Color(0xFF4A90D9),
+    VibePalette.sky: VibePaletteSpec(
+      name: 'Telegram Sky',
+      subtitle: 'Sky blue & midnight slate',
+      gradientStart: Color(0xFF24A1DE),
+      gradientEnd: Color(0xFF0284C7),
+      darkBubble: Color(0xFF2B5278),
+      accent: Color(0xFF38BDF8),
+      auroraGlow: Color(0xFF7DD3FC),
     ),
-    VibePalette.sunset: VibePaletteSpec(
-      name: 'Sunset Pulse',
-      subtitle: 'Coral flame to magenta',
-      gradientStart: Color(0xFFFF512F),
-      gradientEnd: Color(0xFFDD2476),
-      accent: Color(0xFFFFB347),
-      auroraGlow: Color(0xFF8E2DE2),
+    VibePalette.azure: VibePaletteSpec(
+      name: 'iOS Azure',
+      subtitle: 'System azure & clean neutral',
+      gradientStart: Color(0xFF007AFF),
+      gradientEnd: Color(0xFF0055D4),
+      darkBubble: Color(0xFF0A84FF),
+      accent: Color(0xFFFF9F0A),
+      auroraGlow: Color(0xFF5AC8FA),
     ),
-    VibePalette.emerald: VibePaletteSpec(
-      name: 'Neon Mint',
-      subtitle: 'Deep teal to mint glow',
-      gradientStart: Color(0xFF0F9B8E),
-      gradientEnd: Color(0xFF38EF7D),
-      accent: Color(0xFFFF6B8B),
-      auroraGlow: Color(0xFF00B4DB),
+    VibePalette.graphite: VibePaletteSpec(
+      name: 'Steel Slate',
+      subtitle: 'Minimalist monochrome & amber',
+      gradientStart: Color(0xFF475569),
+      gradientEnd: Color(0xFF334155),
+      darkBubble: Color(0xFF3B495E),
+      accent: Color(0xFFD97706),
+      auroraGlow: Color(0xFF94A3B8),
     ),
   };
 
   static VibePaletteSpec specOf(VibePalette palette) => palettes[palette]!;
 
-  // ── Primary gradient (default electric) ─────────────────────────────────
-  static const Color gradientStart = Color(0xFF4A90D9); // Sky blue
-  static const Color gradientEnd = Color(0xFF7B2FBE); // Deep violet
+  // ── Primary defaults (Signal Blue) ──────────────────────────────────────
+  static const Color gradientStart = Color(0xFF3A76F0);
+  static const Color gradientEnd = Color(0xFF2563EB);
 
-  // ── Accent ──────────────────────────────────────────────────────────────
-  static const Color accent = Color(0xFFFF6B6B); // Coral
+  // ── Accent (Warm Amber — zero red/purple/green) ─────────────────────────
+  static const Color accent = Color(0xFFF59E0B);
 
-  // ── Backgrounds ─────────────────────────────────────────────────────────
-  static const Color bgLight = Color(0xFFF5F7FF);
-  static const Color bgDark = Color(0xFF0A0F1E);
+  // ── Backgrounds (Signal / Telegram / Minimalist Blue Slate) ─────────────
+  static const Color bgLight = Color(0xFFF7F8FA);
+  static const Color bgDark = Color(0xFF0F141C);
   static const Color cardLight = Color(0xFFFFFFFF);
-  static const Color cardDark = Color(0xFF0F1A2E);
-  static const Color elevatedDark = Color(0xFF162032);
+  static const Color cardDark = Color(0xFF161D29);
+  static const Color elevatedLight = Color(0xFFF3F6F9);
+  static const Color elevatedDark = Color(0xFF1E2738);
 
   // ── Text ────────────────────────────────────────────────────────────────
-  static const Color textPrimary = Color(0xFF1E1B4B);
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color textHint = Color(0xFFA0AEC0);
+  static const Color textPrimary = Color(0xFF222D3A);
+  static const Color textSecondary = Color(0xFF6D7885);
+  static const Color textHint = Color(0xFFA0B0BC);
   static const Color textOnGradient = Color(0xFFFFFFFF);
 
   // ── Border / Divider ────────────────────────────────────────────────────
-  static const Color border = Color(0xFFE2E8F0);
-  static const Color divider = Color(0xFFEDF2F7);
+  static const Color border = Color(0xFFE3E8EB);
+  static const Color divider = Color(0xFFEDF1F4);
 
-  // ── Status ──────────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF48BB78);
-  static const Color error = Color(0xFFFC8181);
-  static const Color online = Color(0xFF48BB78);
+  // ── Semantic Status (Blue / Amber / Slate — no red or green) ────────────
+  static const Color success = Color(0xFF2563EB); // Cobalt confirm
+  static const Color error = Color(0xFFD97706); // Warm amber alert
+  static const Color online = Color(0xFF38BDF8); // Ice sky online dot
+  static const Color mutedSlate = Color(0xFF64748B);
 
   // ── Chat bubbles ────────────────────────────────────────────────────────
-  static const Color sentBubbleStart = Color(0xFF4A90D9);
-  static const Color sentBubbleEnd = Color(0xFF7B2FBE);
-  static const Color receivedBubble = Color(0xFFF0F0F5);
-  static const Color receivedBubbleDark = Color(0xFF1B263B);
+  static const Color sentBubbleStart = Color(0xFF3A76F0);
+  static const Color sentBubbleEnd = Color(0xFF2563EB);
+  static const Color receivedBubble = Color(0xFFE9E9EB);
+  static const Color receivedBubbleDark = Color(0xFF1E2738);
 
   // ── Gradients ───────────────────────────────────────────────────────────
   static const LinearGradient primaryGradient = LinearGradient(
@@ -125,7 +133,7 @@ class AppColors {
   );
 
   static const LinearGradient headerGradient = LinearGradient(
-    colors: [Color(0xFF1A2980), Color(0xFF26D0CE)],
+    colors: [Color(0xFF161D29), Color(0xFF1E2738)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -133,17 +141,17 @@ class AppColors {
   // ── Shadows ─────────────────────────────────────────────────────────────
   static List<BoxShadow> get cardShadow => [
         BoxShadow(
-          color: const Color(0xFF4A90D9).withValues(alpha: 0.12),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
+          color: const Color(0xFF0F141C).withValues(alpha: 0.06),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
         ),
       ];
 
   static List<BoxShadow> get buttonShadow => [
         BoxShadow(
-          color: const Color(0xFF7B2FBE).withValues(alpha: 0.35),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
+          color: const Color(0xFF2563EB).withValues(alpha: 0.28),
+          blurRadius: 14,
+          offset: const Offset(0, 6),
         ),
       ];
 }

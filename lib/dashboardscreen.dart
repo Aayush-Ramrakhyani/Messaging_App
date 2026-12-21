@@ -4,7 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:my_project1/Custom_Widget/app_colors.dart';
 import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
@@ -17,9 +16,8 @@ import 'package:my_project1/postscreen.dart';
 
 // ignore: must_be_immutable
 /// Main shell of the app.
-/// Hosts four pages (Feed, People, Post, Settings) with a floating 3D
-/// glassmorphic bottom dock, live friend-request badge, and lifecycle-driven
-/// online presence tracking.
+/// Uses a clean Signal/Telegram-inspired frosted header and a floating
+/// Liquid-Glass bottom navigation dock.
 class Dashboard extends StatefulWidget {
   final User? user;
   const Dashboard({super.key, required this.user});
@@ -36,7 +34,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
   static const _navItems = [
     (Icons.home_outlined, Icons.home_rounded, 'Feed'),
     (Icons.group_outlined, Icons.group_rounded, 'People'),
-    (Icons.add_a_photo_outlined, Icons.add_a_photo_rounded, 'Post'),
+    (Icons.add_box_outlined, Icons.add_box_rounded, 'Post'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Settings'),
   ];
 
@@ -96,7 +94,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     setState(() => _currentIndex = index);
     _pageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 340),
+      duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
     );
   }
@@ -110,86 +108,36 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
       extendBody: true,
       body: Column(
         children: [
-          // Branded top bar for Feed tab (other tabs render their own VibeHeader)
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
+            duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             child: _currentIndex == 0
-                ? Container(
-                    decoration: BoxDecoration(
-                      gradient: vibe.diagonalGradient,
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(24),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: vibe.gradientEnd.withValues(alpha: 0.25),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
+                ? VibeHeader(
+                    title: 'Vibe',
+                    subtitle: _username != null && _username!.isNotEmpty
+                        ? 'Hi, $_username'
+                        : 'Feed & Active Friends',
+                    showBack: false,
+                    leading: const Vibe3DEmblem(size: 30, showRings: false),
+                    actions: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: vibe.gradientStart.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
-                    ),
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 10, 14),
-                        child: Row(
-                          children: [
-                            const Vibe3DEmblem(size: 32, showRings: false),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Vibe',
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.white,
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                  if (_username != null &&
-                                      _username!.isNotEmpty)
-                                    Text(
-                                      'Hi, $_username 👋',
-                                      style: GoogleFonts.poppins(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.8),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                ],
-                              ),
+                        child: IconButton(
+                          tooltip: 'Messages',
+                          icon: Icon(Icons.chat_bubble_outline_rounded,
+                              color: vibe.gradientStart, size: 21),
+                          onPressed: () => Navigator.push(
+                            context,
+                            SlidePageRoute(
+                              page: MessgaeScreenPage(user: widget.user),
                             ),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              child: IconButton(
-                                tooltip: 'Messages',
-                                icon: const Icon(
-                                    Icons.chat_bubble_outline_rounded,
-                                    color: Colors.white,
-                                    size: 21),
-                                onPressed: () => Navigator.push(
-                                  context,
-                                  SlidePageRoute(
-                                    page: MessgaeScreenPage(user: widget.user),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   )
                 : const SizedBox.shrink(),
           ),
@@ -223,10 +171,10 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
               final pendingCount = reqSnap.data?.docs.length ?? 0;
 
               return GlassContainer(
-                borderRadius: 28,
+                borderRadius: 26,
                 blur: 18,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: List.generate(_navItems.length, (i) {
@@ -239,13 +187,13 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _onSelectTab(i),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
+                          duration: const Duration(milliseconds: 240),
                           curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 8),
                           decoration: BoxDecoration(
                             gradient: isActive ? vibe.primaryGradient : null,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(18),
                             boxShadow: isActive ? vibe.buttonShadow : [],
                           ),
                           child: Row(
@@ -256,11 +204,11 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                                 clipBehavior: Clip.none,
                                 children: [
                                   AnimatedScale(
-                                    scale: isActive ? 1.12 : 1.0,
-                                    duration: const Duration(milliseconds: 220),
+                                    scale: isActive ? 1.1 : 1.0,
+                                    duration: const Duration(milliseconds: 200),
                                     child: Icon(
                                       isActive ? activeIcon : inactiveIcon,
-                                      size: 22,
+                                      size: 21,
                                       color: isActive
                                           ? Colors.white
                                           : vibe.textSecondary,
@@ -274,7 +222,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 4, vertical: 1),
                                         decoration: BoxDecoration(
-                                          color: AppColors.accent,
+                                          color: vibe.accent,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                           border: Border.all(
@@ -301,7 +249,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                                     label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.poppins(
+                                    style: GoogleFonts.inter(
                                       color: Colors.white,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,

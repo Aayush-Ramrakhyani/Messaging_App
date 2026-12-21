@@ -74,151 +74,99 @@ class _FriendListScreenState extends State<FriendListScreen> {
     final vibe = context.vibe;
 
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.55,
-        animate: false,
-        child: Column(
-          children: [
-            VibeHeader(
-              title: 'Start a Chat',
-              subtitle: 'Choose a friend to message',
-              bottom: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
-                  ),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  style:
-                      GoogleFonts.poppins(color: Colors.white, fontSize: 13.5),
-                  decoration: InputDecoration(
-                    hintText: 'Search friends…',
-                    hintStyle: GoogleFonts.poppins(
-                        color: Colors.white70, fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        color: Colors.white70, size: 20),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                  ),
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          VibeHeader(
+            title: 'New Message',
+            subtitle: 'Choose a friend to chat with',
+            bottom: Container(
+              decoration: BoxDecoration(
+                color: vibe.elevatedBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: vibe.border),
+              ),
+              child: TextField(
+                controller: _searchController,
+                style: GoogleFonts.inter(
+                    color: vibe.textPrimary, fontSize: 13.5),
+                decoration: InputDecoration(
+                  hintText: 'Search friends…',
+                  hintStyle:
+                      GoogleFonts.inter(color: vibe.textHint, fontSize: 13),
+                  prefixIcon: Icon(Icons.search_rounded,
+                      color: vibe.textSecondary, size: 20),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
                 ),
               ),
             ),
-            Expanded(
-              child: _loadingFriends
-                  ? const Center(child: CircularProgressIndicator())
-                  : StreamBuilder<QuerySnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('Users')
-                          .snapshots(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Center(
-                              child: CircularProgressIndicator());
+          ),
+          Expanded(
+            child: _loadingFriends
+                ? const Center(child: CircularProgressIndicator())
+                : StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('Users')
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(
+                            child: CircularProgressIndicator());
+                      }
+                      if (!snapshot.hasData) {
+                        return const VibeEmptyState(
+                          icon: Icons.people_outline_rounded,
+                          title: 'No users found',
+                          subtitle: 'Please try again later.',
+                        );
+                      }
+
+                      final friends = snapshot.data!.docs.where((d) {
+                        final data = d.data() as Map<String, dynamic>;
+                        final uid = data['uid'] as String? ?? d.id;
+                        if (!_friendIds.contains(uid) || uid == widget.myId) {
+                          return false;
                         }
-                        if (!snapshot.hasData) {
-                          return const VibeEmptyState(
-                            icon: Icons.people_outline_rounded,
-                            title: 'No users found',
-                            subtitle: 'Please try again later.',
-                          );
-                        }
+                        if (_query.isEmpty) return true;
+                        final name =
+                            (data['name'] as String? ?? '').toLowerCase();
+                        return name.contains(_query);
+                      }).toList();
 
-                        final friends = snapshot.data!.docs.where((d) {
-                          final data = d.data() as Map<String, dynamic>;
-                          final uid = data['uid'] as String? ?? d.id;
-                          if (!_friendIds.contains(uid) || uid == widget.myId) {
-                            return false;
-                          }
-                          if (_query.isEmpty) return true;
-                          final name =
-                              (data['name'] as String? ?? '').toLowerCase();
-                          return name.contains(_query);
-                        }).toList();
+                      if (friends.isEmpty) {
+                        return VibeEmptyState(
+                          icon: Icons.people_outline_rounded,
+                          title: _query.isNotEmpty
+                              ? 'No matching friends'
+                              : 'No friends yet',
+                          subtitle: _query.isNotEmpty
+                              ? 'Try a different search.'
+                              : 'Add friends in the People tab to start chatting!',
+                        );
+                      }
 
-                        if (friends.isEmpty) {
-                          return VibeEmptyState(
-                            icon: Icons.people_outline_rounded,
-                            title: _query.isNotEmpty
-                                ? 'No matching friends'
-                                : 'No friends yet',
-                            subtitle: _query.isNotEmpty
-                                ? 'Try a different search.'
-                                : 'Add friends in the People tab to start chatting!',
-                          );
-                        }
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        itemCount: friends.length,
+                        itemBuilder: (context, index) {
+                          final user =
+                              friends[index].data() as Map<String, dynamic>;
+                          final profilePic =
+                              user['profilepic'] as String? ?? '';
+                          final name = user['name'] as String? ?? '';
+                          final email = user['email'] as String? ?? '';
+                          final uid = user['uid'] as String? ?? friends[index].id;
+                          final isOnline = user['isOnline'] as bool? ?? false;
 
-                        return ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
-                          itemCount: friends.length,
-                          itemBuilder: (context, index) {
-                            final user =
-                                friends[index].data() as Map<String, dynamic>;
-                            final profilePic =
-                                user['profilepic'] as String? ?? '';
-                            final name = user['name'] as String? ?? '';
-                            final email = user['email'] as String? ?? '';
-                            final uid =
-                                user['uid'] as String? ?? friends[index].id;
-                            final isOnline = user['isOnline'] as bool? ?? false;
-
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              decoration: BoxDecoration(
-                                color: vibe.cardBg,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: vibe.glassBorder),
-                                boxShadow: vibe.cardShadow,
-                              ),
-                              child: ListTile(
-                                contentPadding:
-                                    const EdgeInsets.fromLTRB(12, 6, 16, 6),
-                                leading: VibeAvatar(
-                                  imageUrl: profilePic,
-                                  name: name,
-                                  radius: 24,
-                                  showRing: isOnline,
-                                  isOnline: isOnline,
-                                ),
-                                title: Text(
-                                  name,
-                                  style: GoogleFonts.poppins(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14,
-                                    color: vibe.textPrimary,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  email,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: vibe.textSecondary,
-                                  ),
-                                ),
-                                trailing: Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    gradient: vibe.primaryGradient,
-                                    shape: BoxShape.circle,
-                                    boxShadow: vibe.buttonShadow,
-                                  ),
-                                  child: const Icon(
-                                      Icons.chat_bubble_outline_rounded,
-                                      color: Colors.white,
-                                      size: 18),
-                                ),
+                          return Column(
+                            children: [
+                              InkWell(
                                 onTap: () => Navigator.push(
                                   context,
                                   SlidePageRoute(
@@ -230,21 +178,66 @@ class _FriendListScreenState extends State<FriendListScreen> {
                                     ),
                                   ),
                                 ),
+                                child: Container(
+                                  color: vibe.cardBg,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 12),
+                                  child: Row(
+                                    children: [
+                                      VibeAvatar(
+                                        imageUrl: profilePic,
+                                        name: name,
+                                        radius: 23,
+                                        showRing: isOnline,
+                                        isOnline: isOnline,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              name,
+                                              style: GoogleFonts.inter(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14.5,
+                                                color: vibe.textPrimary,
+                                              ),
+                                            ),
+                                            Text(
+                                              email,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 12,
+                                                color: vibe.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(Icons.chat_bubble_outline_rounded,
+                                          color: vibe.gradientStart, size: 20),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            )
-                                .animate(
-                                    delay: Duration(
-                                        milliseconds:
-                                            (index * 45).clamp(0, 280)))
-                                .fadeIn(duration: 260.ms)
-                                .slideX(begin: 0.06);
-                          },
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
+                              Divider(
+                                  height: 1, indent: 74, color: vibe.divider),
+                            ],
+                          )
+                              .animate(
+                                  delay: Duration(
+                                      milliseconds:
+                                          (index * 40).clamp(0, 260)))
+                              .fadeIn(duration: 240.ms);
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

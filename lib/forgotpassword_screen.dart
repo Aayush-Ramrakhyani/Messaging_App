@@ -13,7 +13,7 @@ import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/loginscreen.dart';
 import 'package:my_project1/registerscreen.dart';
 
-/// Password-reset screen with adaptive Aurora glass theme.
+/// Password-reset screen with clean slate-blue theme.
 class MyForgotPasswordScreen extends StatefulWidget {
   const MyForgotPasswordScreen({super.key});
 
@@ -70,7 +70,7 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
 
     return Scaffold(
       body: AuroraBackground(
-        topIntensity: 1.1,
+        topIntensity: 0.7,
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -81,21 +81,21 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                   alignment: Alignment.centerLeft,
                   child: IconButton(
                     icon: Icon(Icons.arrow_back_ios_new_rounded,
-                        color: vibe.textPrimary),
+                        color: vibe.gradientStart),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  width: 78,
-                  height: 78,
+                  width: 74,
+                  height: 74,
                   decoration: BoxDecoration(
                     gradient: vibe.diagonalGradient,
                     shape: BoxShape.circle,
                     boxShadow: vibe.buttonShadow,
                   ),
                   child: const Icon(Icons.lock_reset_rounded,
-                      color: Colors.white, size: 38),
+                      color: Colors.white, size: 36),
                 ).animate().scale(
                       duration: 500.ms,
                       curve: Curves.elasticOut,
@@ -104,9 +104,9 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Reset Password',
-                  style: GoogleFonts.outfit(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 27,
+                    fontWeight: FontWeight.w800,
                     color: vibe.textPrimary,
                   ),
                 ).animate().fadeIn(delay: 140.ms).slideY(begin: 0.25),
@@ -116,19 +116,19 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                   child: Text(
                     "We'll send a reset link directly to your email",
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.5,
                       color: vibe.textSecondary,
                     ),
                   ),
                 ).animate().fadeIn(delay: 200.ms),
                 const SizedBox(height: 28),
                 Vibe3DTiltCard(
-                  maxTilt: 0.035,
-                  borderRadius: BorderRadius.circular(28),
+                  maxTilt: 0.03,
+                  borderRadius: BorderRadius.circular(24),
                   child: GlassContainer(
-                    borderRadius: 28,
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                    borderRadius: 24,
+                    padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -136,17 +136,17 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                         children: [
                           Text(
                             'Enter your email',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.plusJakartaSans(
                               fontSize: 19,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               color: vibe.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Enter the address associated with your account',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
+                            style: GoogleFonts.inter(
+                              fontSize: 12.5,
                               color: vibe.textSecondary,
                             ),
                           ),
@@ -172,7 +172,7 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text('Remember it? ',
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.inter(
                                       fontSize: 13, color: vibe.textSecondary)),
                               GestureDetector(
                                 onTap: () => Navigator.pushReplacement(
@@ -180,7 +180,7 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                                   FadePageRoute(page: const MYLoginScreen()),
                                 ),
                                 child: Text('Log In',
-                                    style: GoogleFonts.poppins(
+                                    style: GoogleFonts.inter(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: vibe.gradientStart,
@@ -193,7 +193,7 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text('New here? ',
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.inter(
                                       fontSize: 13, color: vibe.textSecondary)),
                               GestureDetector(
                                 onTap: () => Navigator.pushReplacement(
@@ -202,7 +202,7 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                                       page: const MyRegistrationScreen()),
                                 ),
                                 child: Text('Register',
-                                    style: GoogleFonts.poppins(
+                                    style: GoogleFonts.inter(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: vibe.gradientStart,

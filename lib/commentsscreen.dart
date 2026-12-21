@@ -29,14 +29,14 @@ Future<void> showCommentsSheet(
       builder: (_, scrollController) => Container(
         decoration: BoxDecoration(
           color: vibe.cardBg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(color: vibe.glassBorder, width: 1),
         ),
         child: Column(
           children: [
             const SizedBox(height: 10),
             Container(
-              width: 42,
+              width: 40,
               height: 4,
               decoration: BoxDecoration(
                 color: vibe.textHint.withValues(alpha: 0.5),
@@ -49,8 +49,8 @@ Future<void> showCommentsSheet(
                 children: [
                   Text(
                     'Comments',
-                    style: GoogleFonts.outfit(
-                      fontSize: 19,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: vibe.textPrimary,
                     ),
@@ -267,7 +267,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                                   children: [
                                     Text(
                                       username,
-                                      style: GoogleFonts.poppins(
+                                      style: GoogleFonts.inter(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 13,
                                         color: vibe.textPrimary,
@@ -275,7 +275,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                                     ),
                                     Text(
                                       timeStr,
-                                      style: GoogleFonts.poppins(
+                                      style: GoogleFonts.inter(
                                         fontSize: 11,
                                         color: vibe.textSecondary,
                                       ),
@@ -285,7 +285,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                                 const SizedBox(height: 3),
                                 Text(
                                   text,
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.inter(
                                     fontSize: 13.5,
                                     color: vibe.textPrimary,
                                   ),
@@ -300,8 +300,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                       .animate(
                           delay: Duration(
                               milliseconds: (index * 35).clamp(0, 280)))
-                      .fadeIn(duration: 260.ms)
-                      .slideX(begin: -0.06, curve: Curves.easeOutCubic);
+                      .fadeIn(duration: 240.ms)
+                      .slideX(begin: -0.05, curve: Curves.easeOutCubic);
                 },
               );
             },
@@ -331,7 +331,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: vibe.scaffoldBg,
+                      color: vibe.elevatedBg,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: vibe.border),
                     ),
@@ -339,13 +339,13 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                       controller: _commentController,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _postComment(),
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontSize: 14,
                         color: vibe.textPrimary,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Add a comment…',
-                        hintStyle: GoogleFonts.poppins(color: vibe.textHint),
+                        hintStyle: GoogleFonts.inter(color: vibe.textHint),
                         isDense: true,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -368,23 +368,22 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: vibe.gradientEnd,
+                              color: vibe.gradientStart,
                             ),
                           ),
                         ),
                       )
                     : Container(
-                        width: 42,
-                        height: 42,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           gradient: vibe.primaryGradient,
                           shape: BoxShape.circle,
-                          boxShadow: vibe.buttonShadow,
                         ),
                         child: IconButton(
                           padding: EdgeInsets.zero,
-                          icon: const Icon(Icons.send_rounded,
-                              color: Colors.white, size: 19),
+                          icon: const Icon(Icons.arrow_upward_rounded,
+                              color: Colors.white, size: 20),
                           onPressed: _postComment,
                         ),
                       ),

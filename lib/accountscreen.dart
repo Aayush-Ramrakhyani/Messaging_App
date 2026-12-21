@@ -16,8 +16,8 @@ import 'package:my_project1/myfriends.dart';
 import 'package:my_project1/profilescreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Settings screen — 3D profile hero card, live Vibe accent palette picker,
-/// dark mode switch, account shortcuts, and logout confirmation.
+/// Settings screen — 3D profile hero card, live Signal/Telegram/iOS/Slate
+/// palette selector, dark mode toggle, account links, and logout.
 // ignore: must_be_immutable
 class AccountScreen extends StatefulWidget {
   User? user;
@@ -68,12 +68,12 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: vibe.cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Log Out',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.w700, color: vibe.textPrimary)),
         content: Text('Are you sure you want to log out?',
-            style: GoogleFonts.poppins(color: vibe.textSecondary)),
+            style: GoogleFonts.inter(color: vibe.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -81,7 +81,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
+              backgroundColor: AppColors.mutedSlate,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
             ),
@@ -104,7 +104,7 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       backgroundColor: vibe.cardBg,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => SafeArea(
@@ -127,8 +127,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Notification Preferences',
-                  style: GoogleFonts.outfit(
-                    fontSize: 19,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: vibe.textPrimary,
                   ),
@@ -137,13 +137,13 @@ class _AccountScreenState extends State<AccountScreen> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text('Message & Friend Alerts',
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                           fontWeight: FontWeight.w500, color: vibe.textPrimary)),
                   subtitle: Text('Get notified for new chats and requests',
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                           fontSize: 12, color: vibe.textSecondary)),
                   value: _pushNotifsEnabled,
-                  activeThumbColor: vibe.gradientEnd,
+                  activeThumbColor: vibe.gradientStart,
                   onChanged: (v) async {
                     setModalState(() => _pushNotifsEnabled = v);
                     setState(() => _pushNotifsEnabled = v);
@@ -165,13 +165,13 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: vibe.cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Row(
           children: [
-            const Vibe3DEmblem(size: 34, showRings: false),
+            const Vibe3DEmblem(size: 32, showRings: false),
             const SizedBox(width: 10),
-            Text('Vibe Help & Tips',
-                style: GoogleFonts.outfit(
+            Text('Vibe Tips',
+                style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.w700, color: vibe.textPrimary)),
           ],
         ),
@@ -179,13 +179,13 @@ class _AccountScreenState extends State<AccountScreen> {
           '• Double-tap any post photo to send a quick like.\n'
           '• Tap the flip icon on posts to view full timestamps & insights.\n'
           '• Long-press any chat message to react with emojis.\n'
-          '• Swipe friend requests right to accept or left to decline.',
-          style: GoogleFonts.poppins(fontSize: 13, color: vibe.textSecondary),
+          '• Swipe friend requests right to accept or left to skip.',
+          style: GoogleFonts.inter(fontSize: 13, color: vibe.textSecondary),
         ),
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: vibe.gradientEnd,
+              backgroundColor: vibe.gradientStart,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
@@ -207,7 +207,7 @@ class _AccountScreenState extends State<AccountScreen> {
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.success,
       content: Text('Invite message copied to clipboard!',
-          style: GoogleFonts.poppins(color: Colors.white)),
+          style: GoogleFonts.inter(color: Colors.white)),
     ));
   }
 
@@ -233,14 +233,14 @@ class _AccountScreenState extends State<AccountScreen> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            gradient: vibe.diagonalGradient,
+            color: vibe.gradientStart.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: Colors.white, size: 20),
+          child: Icon(icon, color: vibe.gradientStart, size: 20),
         ),
         title: Text(
           title,
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             fontWeight: FontWeight.w500,
             fontSize: 14,
             color: vibe.textPrimary,
@@ -249,7 +249,7 @@ class _AccountScreenState extends State<AccountScreen> {
         subtitle: subtitle != null
             ? Text(
                 subtitle,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 12,
                   color: vibe.textSecondary,
                 ),
@@ -268,406 +268,392 @@ class _AccountScreenState extends State<AccountScreen> {
     final uid = widget.user?.uid;
 
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.55,
-        animate: false,
-        child: Column(
-          children: [
-            const VibeHeader(
-              title: 'Settings',
-              subtitle: 'Profile, theme & preferences',
-              showBack: false,
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(top: 16, bottom: 104),
-                children: [
-                  // 3D Glass Profile Hero Card
-                  if (uid != null)
-                    StreamBuilder<DocumentSnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('Users')
-                          .doc(uid)
-                          .snapshots(),
-                      builder: (context, snap) {
-                        final data =
-                            snap.data?.data() as Map<String, dynamic>?;
-                        final name = data?['name'] as String? ?? 'Vibe User';
-                        final email = data?['email'] as String? ?? '';
-                        final pic = data?['profilepic'] as String? ?? '';
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          const VibeHeader(
+            title: 'Settings',
+            subtitle: 'Profile, appearance & preferences',
+            showBack: false,
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(top: 16, bottom: 104),
+              children: [
+                if (uid != null)
+                  StreamBuilder<DocumentSnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('Users')
+                        .doc(uid)
+                        .snapshots(),
+                    builder: (context, snap) {
+                      final data =
+                          snap.data?.data() as Map<String, dynamic>?;
+                      final name = data?['name'] as String? ?? 'Vibe User';
+                      final email = data?['email'] as String? ?? '';
+                      final pic = data?['profilepic'] as String? ?? '';
 
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                          child: Vibe3DTiltCard(
-                            maxTilt: 0.035,
-                            borderRadius: BorderRadius.circular(24),
-                            child: GestureDetector(
-                              onTap: () => Navigator.push(
-                                context,
-                                SlidePageRoute(
-                                  page: MyProfileScreen(user: widget.user),
-                                ),
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                        child: Vibe3DTiltCard(
+                          maxTilt: 0.03,
+                          borderRadius: BorderRadius.circular(22),
+                          child: GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              SlidePageRoute(
+                                page: MyProfileScreen(user: widget.user),
                               ),
-                              child: Container(
-                                padding: const EdgeInsets.all(16),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: vibe.cardBg,
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                    color: vibe.glassBorder, width: 1.1),
+                                boxShadow: vibe.cardShadow,
+                              ),
+                              child: Row(
+                                children: [
+                                  VibeAvatar(
+                                    imageUrl: pic,
+                                    name: name,
+                                    radius: 30,
+                                    showRing: true,
+                                    isOnline: true,
+                                    heroTag: 'avatar_$uid',
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700,
+                                            color: vibe.textPrimary,
+                                          ),
+                                        ),
+                                        if (email.isNotEmpty)
+                                          Text(
+                                            email,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12,
+                                              color: vibe.textSecondary,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      gradient: vibe.primaryGradient,
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: Text(
+                                      'Edit',
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    'APPEARANCE',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: vibe.textSecondary,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
+                ),
+
+                Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: vibe.cardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: vibe.glassBorder),
+                    boxShadow: vibe.cardShadow,
+                  ),
+                  child: ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: vibe.gradientStart.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(
+                        _isDark
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_rounded,
+                        color: vibe.gradientStart,
+                        size: 20,
+                      ),
+                    ),
+                    title: Text(
+                      'Dark Mode',
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        color: vibe.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      _isDark ? 'Deep slate dark' : 'Crisp neutral light',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: vibe.textSecondary,
+                      ),
+                    ),
+                    trailing: Switch(
+                      value: _isDark,
+                      activeThumbColor: vibe.gradientStart,
+                      onChanged: _toggleDarkMode,
+                    ),
+                  ),
+                ),
+
+                // Chat-style palette selector (Cobalt, Sky, Azure, Slate)
+                Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  decoration: BoxDecoration(
+                    color: vibe.cardBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: vibe.glassBorder),
+                    boxShadow: vibe.cardShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.palette_outlined,
+                              size: 18, color: vibe.gradientStart),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Chat Accent Theme',
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: vibe.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: VibePalette.values.map((palette) {
+                          final spec = AppColors.specOf(palette);
+                          final isSelected = _selectedPalette == palette;
+                          return Expanded(
+                            child: GestureDetector(
+                              onTap: () => _selectPalette(palette),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 10, horizontal: 4),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                     colors: [
-                                      vibe.cardBg,
-                                      vibe.gradientStart
-                                          .withValues(alpha: 0.12),
-                                      vibe.gradientEnd.withValues(alpha: 0.16),
+                                      spec.gradientStart,
+                                      spec.gradientEnd,
                                     ],
                                   ),
-                                  borderRadius: BorderRadius.circular(24),
+                                  borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                      color: vibe.glassBorder, width: 1.2),
-                                  boxShadow: vibe.cardShadow,
-                                ),
-                                child: Row(
-                                  children: [
-                                    VibeAvatar(
-                                      imageUrl: pic,
-                                      name: name,
-                                      radius: 30,
-                                      showRing: true,
-                                      isOnline: true,
-                                      heroTag: 'avatar_$uid',
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            name,
-                                            style: GoogleFonts.outfit(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w700,
-                                              color: vibe.textPrimary,
-                                            ),
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    width: 2.2,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: spec.gradientEnd
+                                                .withValues(alpha: 0.35),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 4),
                                           ),
-                                          if (email.isNotEmpty)
-                                            Text(
-                                              email,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 12,
-                                                color: vibe.textSecondary,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
+                                        ]
+                                      : [],
+                                ),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      isSelected
+                                          ? Icons.check_circle_rounded
+                                          : Icons.chat_bubble_rounded,
+                                      color: Colors.white,
+                                      size: 18,
                                     ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 7),
-                                      decoration: BoxDecoration(
-                                        gradient: vibe.primaryGradient,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        'Edit',
-                                        style: GoogleFonts.poppins(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      spec.name.split(' ').first,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
 
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text(
-                      'THEME & APPEARANCE',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: vibe.textSecondary,
-                        letterSpacing: 0.9,
-                      ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    'ACCOUNT',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: vibe.textSecondary,
+                      letterSpacing: 0.9,
                     ),
                   ),
+                ),
 
-                  // Dark mode switch
-                  Container(
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: vibe.cardBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: vibe.glassBorder),
-                      boxShadow: vibe.cardShadow,
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 3),
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          gradient: vibe.diagonalGradient,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: Icon(
-                          _isDark
-                              ? Icons.dark_mode_rounded
-                              : Icons.light_mode_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                      title: Text(
-                        'Dark Mode',
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          color: vibe.textPrimary,
-                        ),
-                      ),
-                      subtitle: Text(
-                        _isDark ? 'Midnight aurora active' : 'Bright day mode',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: vibe.textSecondary,
-                        ),
-                      ),
-                      trailing: Switch(
-                        value: _isDark,
-                        activeThumbColor: vibe.gradientEnd,
-                        onChanged: _toggleDarkMode,
-                      ),
-                    ),
+                _tile(
+                  icon: Icons.person_outlined,
+                  title: 'Profile',
+                  subtitle: 'Edit your name & photo',
+                  onTap: () => Navigator.push(
+                    context,
+                    SlidePageRoute(page: MyProfileScreen(user: widget.user)),
                   ),
+                ),
+                _tile(
+                  icon: Icons.photo_library_outlined,
+                  title: 'My Posts',
+                  subtitle: 'View and manage your posts',
+                  onTap: () => Navigator.push(
+                    context,
+                    SlidePageRoute(page: MyAllPostScreen(user: widget.user)),
+                  ),
+                ),
+                _tile(
+                  icon: Icons.people_outlined,
+                  title: 'Friend Requests',
+                  subtitle: 'Accept or skip invitations',
+                  onTap: () => Navigator.push(
+                    context,
+                    SlidePageRoute(page: MyFRIENDS(user: widget.user)),
+                  ),
+                ),
 
-                  // Live Accent Palette Picker
-                  Container(
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                    decoration: BoxDecoration(
-                      color: vibe.cardBg,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: vibe.glassBorder),
-                      boxShadow: vibe.cardShadow,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.palette_outlined,
-                                size: 18, color: vibe.gradientStart),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Vibe Accent Theme',
-                              style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: vibe.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: VibePalette.values.map((palette) {
-                            final spec = AppColors.specOf(palette);
-                            final isSelected = _selectedPalette == palette;
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () => _selectPalette(palette),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  margin:
-                                      const EdgeInsets.symmetric(horizontal: 4),
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 10, horizontal: 4),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        spec.gradientStart,
-                                        spec.gradientEnd,
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? Colors.white
-                                          : Colors.transparent,
-                                      width: 2.2,
-                                    ),
-                                    boxShadow: isSelected
-                                        ? [
-                                            BoxShadow(
-                                              color: spec.gradientEnd
-                                                  .withValues(alpha: 0.45),
-                                              blurRadius: 12,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ]
-                                        : [],
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        isSelected
-                                            ? Icons.check_circle_rounded
-                                            : Icons.auto_awesome_rounded,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        spec.name.split(' ').first,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.poppins(
-                                          color: Colors.white,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    'GENERAL',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: vibe.textSecondary,
+                      letterSpacing: 0.9,
                     ),
                   ),
+                ),
 
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text(
-                      'ACCOUNT',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: vibe.textSecondary,
-                        letterSpacing: 0.9,
+                _tile(
+                  icon: Icons.notifications_outlined,
+                  title: 'Notifications',
+                  subtitle: _pushNotifsEnabled ? 'Enabled' : 'Paused',
+                  onTap: _showNotificationsSheet,
+                ),
+                _tile(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Help & Support',
+                  subtitle: 'Gestures, 3D tips & shortcuts',
+                  onTap: _showHelpDialog,
+                ),
+                _tile(
+                  icon: Icons.person_add_outlined,
+                  title: 'Invite a Friend',
+                  subtitle: 'Copy invite link to clipboard',
+                  onTap: _inviteFriend,
+                ),
+
+                const SizedBox(height: 16),
+                Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.mutedSlate.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.mutedSlate.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.mutedSlate,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(Icons.logout_rounded,
+                          color: Colors.white, size: 20),
+                    ),
+                    title: Text(
+                      'Log Out',
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: vibe.textPrimary,
                       ),
                     ),
+                    onTap: _confirmLogout,
                   ),
-
-                  _tile(
-                    icon: Icons.person_outlined,
-                    title: 'Profile',
-                    subtitle: 'Edit your name & photo',
-                    onTap: () => Navigator.push(
-                      context,
-                      SlidePageRoute(page: MyProfileScreen(user: widget.user)),
-                    ),
-                  ),
-                  _tile(
-                    icon: Icons.photo_library_outlined,
-                    title: 'My Posts',
-                    subtitle: 'View and manage your posts',
-                    onTap: () => Navigator.push(
-                      context,
-                      SlidePageRoute(page: MyAllPostScreen(user: widget.user)),
-                    ),
-                  ),
-                  _tile(
-                    icon: Icons.people_outlined,
-                    title: 'Friend Requests',
-                    subtitle: 'Accept or decline invitations',
-                    onTap: () => Navigator.push(
-                      context,
-                      SlidePageRoute(page: MyFRIENDS(user: widget.user)),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text(
-                      'GENERAL',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: vibe.textSecondary,
-                        letterSpacing: 0.9,
-                      ),
-                    ),
-                  ),
-
-                  _tile(
-                    icon: Icons.notifications_outlined,
-                    title: 'Notifications',
-                    subtitle: _pushNotifsEnabled ? 'Enabled' : 'Paused',
-                    onTap: _showNotificationsSheet,
-                  ),
-                  _tile(
-                    icon: Icons.help_outline_rounded,
-                    title: 'Help & Support',
-                    subtitle: 'Gestures, 3D tips & shortcuts',
-                    onTap: _showHelpDialog,
-                  ),
-                  _tile(
-                    icon: Icons.person_add_outlined,
-                    title: 'Invite a Friend',
-                    subtitle: 'Copy invite link to clipboard',
-                    onTap: _inviteFriend,
-                  ),
-
-                  const SizedBox(height: 16),
-                  Container(
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.error.withValues(alpha: 0.28),
-                      ),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 3),
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.error,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(Icons.logout_rounded,
-                            color: Colors.white, size: 20),
-                      ),
-                      title: Text(
-                        'Log Out',
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: AppColors.error,
-                        ),
-                      ),
-                      onTap: _confirmLogout,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

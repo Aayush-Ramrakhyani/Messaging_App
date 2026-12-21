@@ -63,7 +63,7 @@ class _Vibe3DEmblemState extends State<Vibe3DEmblem>
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Ambient outer glow halo
+                // Subtle cool sky halo
                 Container(
                   width: s * 1.05,
                   height: s * 1.05,
@@ -71,8 +71,8 @@ class _Vibe3DEmblemState extends State<Vibe3DEmblem>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        vibe.auroraGlow.withValues(alpha: 0.42),
-                        vibe.gradientEnd.withValues(alpha: 0.16),
+                        vibe.auroraGlow.withValues(alpha: 0.34),
+                        vibe.gradientStart.withValues(alpha: 0.14),
                         Colors.transparent,
                       ],
                     ),
@@ -94,22 +94,22 @@ class _Vibe3DEmblemState extends State<Vibe3DEmblem>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.38),
-                          width: 2.0,
+                          color: vibe.auroraGlow.withValues(alpha: 0.42),
+                          width: 1.8,
                         ),
                       ),
                       child: Align(
                         alignment: Alignment.topCenter,
                         child: Container(
-                          width: 8,
-                          height: 8,
+                          width: 7,
+                          height: 7,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
                                 color: vibe.auroraGlow,
-                                blurRadius: 10,
+                                blurRadius: 8,
                               ),
                             ],
                           ),
@@ -133,8 +133,8 @@ class _Vibe3DEmblemState extends State<Vibe3DEmblem>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: vibe.auroraGlow.withValues(alpha: 0.45),
-                          width: 1.5,
+                          color: vibe.gradientStart.withValues(alpha: 0.35),
+                          width: 1.4,
                         ),
                       ),
                     ),
@@ -156,20 +156,20 @@ class _Vibe3DEmblemState extends State<Vibe3DEmblem>
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Colors.white.withValues(alpha: 0.34),
-                          vibe.gradientStart.withValues(alpha: 0.45),
-                          vibe.gradientEnd.withValues(alpha: 0.65),
+                          vibe.auroraGlow,
+                          vibe.gradientStart,
+                          vibe.gradientEnd,
                         ],
                       ),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.55),
-                        width: 2,
+                        color: Colors.white.withValues(alpha: 0.45),
+                        width: 1.8,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: vibe.gradientEnd.withValues(alpha: 0.45),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
+                          color: vibe.gradientEnd.withValues(alpha: 0.32),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
                         ),
                       ],
                     ),
@@ -194,13 +194,12 @@ class _WaveEmblemPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Glossy specular top arc
     final glossPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.white.withValues(alpha: 0.42),
+          Colors.white.withValues(alpha: 0.38),
           Colors.white.withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.5));
@@ -214,11 +213,10 @@ class _WaveEmblemPainter extends CustomPainter {
       glossPaint,
     );
 
-    // Three layered flowing sound/vibe waves
     final configs = [
-      (0.50, 0.11, 1.0, 0.42),
-      (0.57, 0.09, 1.6, 0.68),
-      (0.64, 0.07, 2.3, 0.92),
+      (0.50, 0.11, 1.0, 0.40),
+      (0.57, 0.09, 1.6, 0.65),
+      (0.64, 0.07, 2.3, 0.90),
     ];
 
     for (final (yRatio, ampRatio, freqOffset, opacity) in configs) {
@@ -249,7 +247,7 @@ class _WaveEmblemPainter extends CustomPainter {
 }
 
 /// Interactive 3D perspective tilt card driven by pointer touch/hover without
-/// interfering with vertical list scrolling. Adds a subtle specular light sheen.
+/// interfering with vertical list scrolling.
 class Vibe3DTiltCard extends StatefulWidget {
   final Widget child;
   final double maxTilt;
@@ -259,8 +257,8 @@ class Vibe3DTiltCard extends StatefulWidget {
   const Vibe3DTiltCard({
     super.key,
     required this.child,
-    this.maxTilt = 0.055,
-    this.borderRadius = const BorderRadius.all(Radius.circular(22)),
+    this.maxTilt = 0.045,
+    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
     this.enabled = true,
   });
 
@@ -280,7 +278,7 @@ class _Vibe3DTiltCardState extends State<Vibe3DTiltCard>
     super.initState();
     _resetController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 240),
     )..addListener(() {
         final t = Curves.easeOutCubic.transform(_resetController.value);
         setState(() {
@@ -317,67 +315,63 @@ class _Vibe3DTiltCardState extends State<Vibe3DTiltCard>
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (e) {
-            final box = context.findRenderObject() as RenderBox?;
-            if (box != null) _updateFromLocal(e.localPosition, box.size);
-          },
-          onPointerMove: (e) {
-            final box = context.findRenderObject() as RenderBox?;
-            if (box != null) _updateFromLocal(e.localPosition, box.size);
-          },
-          onPointerUp: (_) => _resetTilt(),
-          onPointerCancel: (_) => _resetTilt(),
-          child: MouseRegion(
-            onHover: (e) {
-              final box = context.findRenderObject() as RenderBox?;
-              if (box != null) _updateFromLocal(e.localPosition, box.size);
-            },
-            onExit: (_) => _resetTilt(),
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0012)
-                ..rotateX(_currentTilt.dx)
-                ..rotateY(_currentTilt.dy),
-              child: Stack(
-                children: [
-                  widget.child,
-                  if (_currentTilt != Offset.zero)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: ClipRRect(
-                          borderRadius: widget.borderRadius,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment(
-                                  -_currentTilt.dy * 10,
-                                  _currentTilt.dx * 10,
-                                ),
-                                end: Alignment(
-                                  _currentTilt.dy * 10,
-                                  -_currentTilt.dx * 10,
-                                ),
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.14),
-                                  Colors.transparent,
-                                ],
-                              ),
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) {
+        final box = context.findRenderObject() as RenderBox?;
+        if (box != null) _updateFromLocal(e.localPosition, box.size);
+      },
+      onPointerMove: (e) {
+        final box = context.findRenderObject() as RenderBox?;
+        if (box != null) _updateFromLocal(e.localPosition, box.size);
+      },
+      onPointerUp: (_) => _resetTilt(),
+      onPointerCancel: (_) => _resetTilt(),
+      child: MouseRegion(
+        onHover: (e) {
+          final box = context.findRenderObject() as RenderBox?;
+          if (box != null) _updateFromLocal(e.localPosition, box.size);
+        },
+        onExit: (_) => _resetTilt(),
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0012)
+            ..rotateX(_currentTilt.dx)
+            ..rotateY(_currentTilt.dy),
+          child: Stack(
+            children: [
+              widget.child,
+              if (_currentTilt != Offset.zero)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ClipRRect(
+                      borderRadius: widget.borderRadius,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment(
+                              -_currentTilt.dy * 10,
+                              _currentTilt.dx * 10,
                             ),
+                            end: Alignment(
+                              _currentTilt.dy * 10,
+                              -_currentTilt.dx * 10,
+                            ),
+                            colors: [
+                              Colors.white.withValues(alpha: 0.11),
+                              Colors.transparent,
+                            ],
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
+                  ),
+                ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -395,7 +389,7 @@ class Vibe3DFlipCard extends StatelessWidget {
     required this.isFlipped,
     required this.front,
     required this.back,
-    this.duration = const Duration(milliseconds: 580),
+    this.duration = const Duration(milliseconds: 520),
   });
 
   @override
@@ -449,7 +443,7 @@ class Vibe3DCarouselItem extends StatelessWidget {
         final delta = (page - index).clamp(-1.5, 1.5);
         final absDelta = delta.abs();
         final scale = (1.0 - absDelta * 0.14).clamp(0.82, 1.0);
-        final angleY = delta * 0.36;
+        final angleY = delta * 0.34;
 
         return Center(
           child: Transform(
@@ -499,7 +493,7 @@ class _Vibe3DSwipeCardState extends State<Vibe3DSwipeCard>
     super.initState();
     _snapController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 240),
     )
       ..addListener(() {
         final t = Curves.easeOutCubic.transform(_snapController.value);
@@ -534,6 +528,7 @@ class _Vibe3DSwipeCardState extends State<Vibe3DSwipeCard>
     final progress = (_drag.dx / 130).clamp(-1.0, 1.0);
     final isAccepting = progress > 0.12;
     final isDeclining = progress < -0.12;
+    final vibe = context.vibe;
 
     return GestureDetector(
       onPanUpdate: (d) {
@@ -556,8 +551,8 @@ class _Vibe3DSwipeCardState extends State<Vibe3DSwipeCard>
         transform: Matrix4.identity()
           ..setEntry(3, 2, 0.001)
           ..translateByDouble(_drag.dx, _drag.dy * 0.35, 0.0, 1.0)
-          ..rotateZ(progress * 0.16)
-          ..rotateY(-progress * 0.18),
+          ..rotateZ(progress * 0.15)
+          ..rotateY(-progress * 0.16),
         child: Stack(
           children: [
             widget.child,
@@ -567,10 +562,10 @@ class _Vibe3DSwipeCardState extends State<Vibe3DSwipeCard>
                 left: 20,
                 child: Opacity(
                   opacity: progress.abs().clamp(0.0, 1.0),
-                  child: const _SwipeStamp(
+                  child: _SwipeStamp(
                     label: 'ACCEPT',
-                    color: AppColors.success,
-                    angle: -0.18,
+                    color: vibe.gradientStart,
+                    angle: -0.16,
                   ),
                 ),
               ),
@@ -581,9 +576,9 @@ class _Vibe3DSwipeCardState extends State<Vibe3DSwipeCard>
                 child: Opacity(
                   opacity: progress.abs().clamp(0.0, 1.0),
                   child: const _SwipeStamp(
-                    label: 'DECLINE',
-                    color: AppColors.error,
-                    angle: 0.18,
+                    label: 'SKIP',
+                    color: AppColors.mutedSlate,
+                    angle: 0.16,
                   ),
                 ),
               ),
@@ -612,17 +607,17 @@ class _SwipeStamp extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.18),
+          color: color.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color, width: 2.5),
+          border: Border.all(color: color, width: 2.2),
         ),
         child: Text(
           label,
           style: TextStyle(
             color: color,
             fontWeight: FontWeight.w800,
-            fontSize: 15,
-            letterSpacing: 1.5,
+            fontSize: 14,
+            letterSpacing: 1.4,
           ),
         ),
       ),

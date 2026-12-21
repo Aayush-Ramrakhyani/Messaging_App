@@ -8,8 +8,8 @@ import 'package:my_project1/Custom_Widget/textfield.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 
 /// Screen for creating a new group chat.
-/// Loads the current user's accepted friends from both directions of the
-/// Friends collection, lets the user pick members, then writes one group document.
+/// Loads accepted friends in both directions, lets the user pick members,
+/// then writes one group document.
 class CreateGroupScreen extends StatefulWidget {
   final String myId;
   final String myName;
@@ -129,127 +129,123 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     final vibe = context.vibe;
 
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.5,
-        animate: false,
-        child: Column(
-          children: [
-            const VibeHeader(
-              title: 'New Group',
-              subtitle: 'Select friends to invite',
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          const VibeHeader(
+            title: 'New Group',
+            subtitle: 'Select friends to invite',
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: AppTextField(
+              controller: _nameController,
+              hintText: 'Group name',
+              prefixIcon: Icons.group_outlined,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: AppTextField(
-                controller: _nameController,
-                hintText: 'Group name',
-                prefixIcon: Icons.group_outlined,
+          ),
+          if (_loading)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else if (_friends.isEmpty)
+            const Expanded(
+              child: VibeEmptyState(
+                icon: Icons.people_outline_rounded,
+                title: 'No friends yet',
+                subtitle: 'Connect with friends before creating a group.',
               ),
-            ),
-            if (_loading)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
-            else if (_friends.isEmpty)
-              const Expanded(
-                child: VibeEmptyState(
-                  icon: Icons.people_outline_rounded,
-                  title: 'No friends yet',
-                  subtitle: 'Connect with friends before creating a group.',
-                ),
-              )
-            else
-              Expanded(
-                child: ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: _friends.length,
-                  itemBuilder: (context, index) {
-                    final f = _friends[index];
-                    final uid = f['uid'] as String? ?? '';
-                    final name = f['name'] as String? ?? '';
-                    final pic = f['profilepic'] as String? ?? '';
-                    final selected = _selectedIds.contains(uid);
+            )
+          else
+            Expanded(
+              child: ListView.builder(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: _friends.length,
+                itemBuilder: (context, index) {
+                  final f = _friends[index];
+                  final uid = f['uid'] as String? ?? '';
+                  final name = f['name'] as String? ?? '';
+                  final pic = f['profilepic'] as String? ?? '';
+                  final selected = _selectedIds.contains(uid);
 
-                    return GestureDetector(
-                      onTap: () => setState(() {
-                        selected
-                            ? _selectedIds.remove(uid)
-                            : _selectedIds.add(uid);
-                      }),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? vibe.gradientStart.withValues(alpha: 0.12)
-                              : vibe.cardBg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: selected
-                                ? vibe.gradientStart
-                                : vibe.glassBorder,
-                            width: selected ? 1.6 : 1.0,
-                          ),
-                          boxShadow: vibe.cardShadow,
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      selected
+                          ? _selectedIds.remove(uid)
+                          : _selectedIds.add(uid);
+                    }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? vibe.gradientStart.withValues(alpha: 0.1)
+                            : vibe.cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color:
+                              selected ? vibe.gradientStart : vibe.glassBorder,
+                          width: selected ? 1.5 : 1.0,
                         ),
-                        child: ListTile(
-                          contentPadding:
-                              const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                          leading: VibeAvatar(
-                            imageUrl: pic,
-                            name: name,
-                            radius: 22,
-                            showRing: selected,
-                          ),
-                          title: Text(
-                            name,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                              color: vibe.textPrimary,
-                            ),
-                          ),
-                          trailing: selected
-                              ? Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    gradient: vibe.primaryGradient,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.check,
-                                      color: Colors.white, size: 16),
-                                )
-                              : Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                        color: vibe.textHint, width: 1.5),
-                                  ),
-                                ),
-                        ),
+                        boxShadow: vibe.cardShadow,
                       ),
-                    );
-                  },
-                ),
-              ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-                child: GradientButton(
-                  text: _selectedIds.isEmpty
-                      ? 'Create Group'
-                      : 'Create Group (${_selectedIds.length + 1} members)',
-                  onPressed: _creating ? null : _createGroup,
-                  isLoading: _creating,
-                  icon: Icons.group_add_rounded,
-                ),
+                      child: ListTile(
+                        contentPadding:
+                            const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                        leading: VibeAvatar(
+                          imageUrl: pic,
+                          name: name,
+                          radius: 22,
+                          showRing: selected,
+                        ),
+                        title: Text(
+                          name,
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: vibe.textPrimary,
+                          ),
+                        ),
+                        trailing: selected
+                            ? Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  gradient: vibe.primaryGradient,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.check,
+                                    color: Colors.white, size: 16),
+                              )
+                            : Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: vibe.textHint, width: 1.5),
+                                ),
+                              ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-          ],
-        ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+              child: GradientButton(
+                text: _selectedIds.isEmpty
+                    ? 'Create Group'
+                    : 'Create Group (${_selectedIds.length + 1} members)',
+                onPressed: _creating ? null : _createGroup,
+                isLoading: _creating,
+                icon: Icons.group_add_rounded,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

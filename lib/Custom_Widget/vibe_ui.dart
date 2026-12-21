@@ -21,8 +21,8 @@ String formatRelativeTime(Timestamp? timestamp) {
   return '${d.day}/${d.month}/${d.year}';
 }
 
-/// Ambient aurora mesh background with soft glowing blobs driven by the active
-/// [VibePalette] and dark/light theme.
+/// Clean Signal/Telegram-inspired surface backdrop with restrained ambient
+/// sky-blue lighting on auth/splash screens and calm neutral canvas in chat/feed.
 class AuroraBackground extends StatefulWidget {
   final Widget child;
   final double topIntensity;
@@ -31,8 +31,8 @@ class AuroraBackground extends StatefulWidget {
   const AuroraBackground({
     super.key,
     required this.child,
-    this.topIntensity = 0.9,
-    this.animate = true,
+    this.topIntensity = 0.25,
+    this.animate = false,
   });
 
   @override
@@ -48,7 +48,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 9),
+      duration: const Duration(seconds: 10),
     );
     if (widget.animate) {
       _controller.repeat(reverse: true);
@@ -66,6 +66,13 @@ class _AuroraBackgroundState extends State<AuroraBackground>
     final vibe = context.vibe;
     final isDark = context.isDark;
 
+    if (widget.topIntensity <= 0.35 && !widget.animate) {
+      return Container(
+        color: vibe.scaffoldBg,
+        child: widget.child,
+      );
+    }
+
     return Container(
       color: vibe.scaffoldBg,
       child: Stack(
@@ -74,38 +81,28 @@ class _AuroraBackgroundState extends State<AuroraBackground>
             animation: _controller,
             builder: (_, __) {
               final t = _controller.value * math.pi;
-              final driftX = math.sin(t) * 26;
-              final driftY = math.cos(t) * 18;
+              final driftX = math.sin(t) * 20;
+              final driftY = math.cos(t) * 14;
 
               return Stack(
                 children: [
                   Positioned(
-                    top: -110 + driftY,
+                    top: -120 + driftY,
                     left: -70 + driftX,
                     child: _GlowOrb(
-                      size: 300,
+                      size: 290,
                       color: vibe.gradientStart.withValues(
-                        alpha: (isDark ? 0.34 : 0.28) * widget.topIntensity,
+                        alpha: (isDark ? 0.22 : 0.14) * widget.topIntensity,
                       ),
                     ),
                   ),
                   Positioned(
-                    top: -60 - driftY,
+                    top: -70 - driftY,
                     right: -80 - driftX,
                     child: _GlowOrb(
-                      size: 280,
-                      color: vibe.gradientEnd.withValues(
-                        alpha: (isDark ? 0.36 : 0.24) * widget.topIntensity,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 120 + driftX * 0.5,
-                    left: MediaQuery.of(context).size.width * 0.25,
-                    child: _GlowOrb(
-                      size: 210,
+                      size: 260,
                       color: vibe.auroraGlow.withValues(
-                        alpha: (isDark ? 0.18 : 0.16) * widget.topIntensity,
+                        alpha: (isDark ? 0.18 : 0.12) * widget.topIntensity,
                       ),
                     ),
                   ),
@@ -143,7 +140,7 @@ class _GlowOrb extends StatelessWidget {
   }
 }
 
-/// Frosted glass container with adaptive border and shadow.
+/// Frosted glass container modeled after iOS/Telegram Liquid Glass controls.
 class GlassContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -157,7 +154,7 @@ class GlassContainer extends StatelessWidget {
     required this.child,
     this.padding,
     this.margin,
-    this.borderRadius = 24,
+    this.borderRadius = 22,
     this.blur = 14,
     this.color,
   });
@@ -182,7 +179,7 @@ class GlassContainer extends StatelessWidget {
             decoration: BoxDecoration(
               color: color ?? vibe.glassBg,
               borderRadius: radius,
-              border: Border.all(color: vibe.glassBorder, width: 1.2),
+              border: Border.all(color: vibe.glassBorder, width: 1.0),
             ),
             child: child,
           ),
@@ -192,7 +189,8 @@ class GlassContainer extends StatelessWidget {
   }
 }
 
-/// Unified gradient header used across Messaging, Friends, Groups, and Posts.
+/// Minimalist Signal/Telegram-style frosted top navigation header with hairline
+/// divider and clean typography.
 class VibeHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -217,82 +215,80 @@ class VibeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final vibe = context.vibe;
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: vibe.diagonalGradient,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: vibe.gradientEnd.withValues(alpha: 0.24),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: vibe.cardBg.withValues(alpha: context.isDark ? 0.92 : 0.96),
+            border: Border(
+              bottom: BorderSide(color: vibe.divider, width: 1),
+            ),
           ),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            showBack ? 6 : 20,
-            8,
-            14,
-            bottom != null ? 14 : 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                showBack ? 6 : 20,
+                8,
+                14,
+                bottom != null ? 12 : 12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (showBack)
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white, size: 20),
-                      onPressed: onBack ?? () => Navigator.pop(context),
-                    ),
-                  if (leading != null) ...[
-                    leading!,
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 0.2,
-                          ),
+                  Row(
+                    children: [
+                      if (showBack)
+                        IconButton(
+                          icon: Icon(Icons.arrow_back_ios_new_rounded,
+                              color: vibe.gradientStart, size: 20),
+                          onPressed: onBack ?? () => Navigator.pop(context),
                         ),
-                        if (subtitle != null && subtitle!.isNotEmpty)
-                          Text(
-                            subtitle!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.8),
-                            ),
-                          ),
+                      if (leading != null) ...[
+                        leading!,
+                        const SizedBox(width: 10),
                       ],
-                    ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                                color: vibe.textPrimary,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            if (subtitle != null && subtitle!.isNotEmpty)
+                              Text(
+                                subtitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  color: vibe.textSecondary,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (actions != null) ...actions!,
+                    ],
                   ),
-                  if (actions != null) ...actions!,
+                  if (bottom != null) ...[
+                    const SizedBox(height: 10),
+                    bottom!,
+                  ],
                 ],
               ),
-              if (bottom != null) ...[
-                const SizedBox(height: 12),
-                bottom!,
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -300,8 +296,8 @@ class VibeHeader extends StatelessWidget {
   }
 }
 
-/// Reusable user avatar with optional gradient ring, initials fallback,
-/// Hero animation, and pulsing online status dot.
+/// Reusable user avatar with optional blue-slate ring, initials fallback,
+/// Hero animation, and ice-blue online status dot.
 class VibeAvatar extends StatelessWidget {
   final String imageUrl;
   final String name;
@@ -328,7 +324,7 @@ class VibeAvatar extends StatelessWidget {
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '';
 
     Widget avatar = Container(
-      padding: showRing ? const EdgeInsets.all(2.2) : EdgeInsets.zero,
+      padding: showRing ? const EdgeInsets.all(2.0) : EdgeInsets.zero,
       decoration: showRing
           ? BoxDecoration(
               shape: BoxShape.circle,
@@ -345,14 +341,14 @@ class VibeAvatar extends StatelessWidget {
             : null,
         child: CircleAvatar(
           radius: radius,
-          backgroundColor: vibe.gradientStart.withValues(alpha: 0.16),
+          backgroundColor: vibe.gradientStart.withValues(alpha: 0.14),
           backgroundImage:
               imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
           child: imageUrl.isEmpty
               ? (initial.isNotEmpty
                   ? Text(
                       initial,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: radius * 0.78,
                         fontWeight: FontWeight.w700,
                         color: vibe.gradientStart,
@@ -378,15 +374,15 @@ class VibeAvatar extends StatelessWidget {
             right: -1,
             bottom: -1,
             child: Container(
-              width: radius * 0.56,
-              height: radius * 0.56,
+              width: radius * 0.54,
+              height: radius * 0.54,
               decoration: BoxDecoration(
                 color: AppColors.online,
                 shape: BoxShape.circle,
                 border: Border.all(color: vibe.cardBg, width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.online.withValues(alpha: 0.5),
+                    color: AppColors.online.withValues(alpha: 0.45),
                     blurRadius: 6,
                   ),
                 ],
@@ -430,20 +426,22 @@ class VibeEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 78,
-              height: 78,
+              width: 74,
+              height: 74,
               decoration: BoxDecoration(
-                gradient: vibe.diagonalGradient,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: vibe.buttonShadow,
+                color: vibe.gradientStart.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: vibe.gradientStart.withValues(alpha: 0.25),
+                ),
               ),
-              child: Icon(icon, color: Colors.white, size: 38),
+              child: Icon(icon, color: vibe.gradientStart, size: 34),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: vibe.textPrimary,
@@ -453,8 +451,8 @@ class VibeEmptyState extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
+              style: GoogleFonts.inter(
+                fontSize: 13.5,
                 color: vibe.textSecondary,
               ),
             ),
@@ -548,8 +546,8 @@ class _TypingDotsBubbleState extends State<TypingDotsBubble>
           const SizedBox(width: 8),
           Text(
             '${widget.friendName} is typing',
-            style: GoogleFonts.poppins(
-              fontSize: 11,
+            style: GoogleFonts.inter(
+              fontSize: 11.5,
               color: vibe.textSecondary,
               fontStyle: FontStyle.italic,
             ),

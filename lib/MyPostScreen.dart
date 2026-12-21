@@ -54,12 +54,12 @@ class _MyAllPostScreenState extends State<MyAllPostScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: vibe.cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Delete Post',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.w700, color: vibe.textPrimary)),
         content: Text('Are you sure you want to delete this post?',
-            style: GoogleFonts.poppins(color: vibe.textSecondary)),
+            style: GoogleFonts.inter(color: vibe.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -96,92 +96,90 @@ class _MyAllPostScreenState extends State<MyAllPostScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final vibe = context.vibe;
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.55,
-        animate: false,
-        child: Column(
-          children: [
-            VibeHeader(
-              title: 'My Posts',
-              subtitle: _username != null && _username!.isNotEmpty
-                  ? 'Shared by $_username'
-                  : 'Your photo history',
-            ),
-            Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('MyPost')
-                    .where('uid', isEqualTo: widget.user!.uid)
-                    .orderBy('timestamp', descending: true)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return const VibeEmptyState(
-                      icon: Icons.error_outline_rounded,
-                      title: 'Failed to load posts',
-                      subtitle: 'Please try again in a moment.',
-                    );
-                  }
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          VibeHeader(
+            title: 'My Posts',
+            subtitle: _username != null && _username!.isNotEmpty
+                ? 'Shared by $_username'
+                : 'Your photo history',
+          ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('MyPost')
+                  .where('uid', isEqualTo: widget.user!.uid)
+                  .orderBy('timestamp', descending: true)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const VibeEmptyState(
+                    icon: Icons.error_outline_rounded,
+                    title: 'Failed to load posts',
+                    subtitle: 'Please try again in a moment.',
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-                  final docs = snapshot.data!.docs;
-                  if (docs.isEmpty) {
-                    return const VibeEmptyState(
-                      icon: Icons.photo_library_outlined,
-                      title: 'No posts yet',
-                      subtitle: 'Share your first moment from the Post tab!',
-                    );
-                  }
+                final docs = snapshot.data!.docs;
+                if (docs.isEmpty) {
+                  return const VibeEmptyState(
+                    icon: Icons.photo_library_outlined,
+                    title: 'No posts yet',
+                    subtitle: 'Share your first moment from the Post tab!',
+                  );
+                }
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    itemCount: docs.length,
-                    itemBuilder: (context, index) {
-                      final doc = docs[index];
-                      final data = doc.data() as Map<String, dynamic>;
-                      final postPic = data['postpic'] as String? ?? '';
-                      final caption = data['caption'] as String? ?? '';
-                      final uname =
-                          data['username'] as String? ?? _username ?? 'Me';
-                      final likes = (data['likes'] as List<dynamic>?) ?? [];
-                      final ts = data['timestamp'] as Timestamp?;
+                return ListView.builder(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final doc = docs[index];
+                    final data = doc.data() as Map<String, dynamic>;
+                    final postPic = data['postpic'] as String? ?? '';
+                    final caption = data['caption'] as String? ?? '';
+                    final uname =
+                        data['username'] as String? ?? _username ?? 'Me';
+                    final likes = (data['likes'] as List<dynamic>?) ?? [];
+                    final ts = data['timestamp'] as Timestamp?;
 
-                      return _MyPostCard(
-                        docId: doc.id,
-                        username: uname,
-                        profilePic: _profilePic,
-                        postPic: postPic,
-                        caption: caption,
-                        likesCount: likes.length,
-                        timestamp: ts,
-                        onEdit: () => Navigator.push(
-                          context,
-                          SlidePageRoute(
-                            page: MyPostScreen(
-                              user: widget.user,
-                              document1: doc.id,
-                              showBackButton: true,
-                            ),
+                    return _MyPostCard(
+                      docId: doc.id,
+                      username: uname,
+                      profilePic: _profilePic,
+                      postPic: postPic,
+                      caption: caption,
+                      likesCount: likes.length,
+                      timestamp: ts,
+                      onEdit: () => Navigator.push(
+                        context,
+                        SlidePageRoute(
+                          page: MyPostScreen(
+                            user: widget.user,
+                            document1: doc.id,
+                            showBackButton: true,
                           ),
                         ),
-                        onDelete: () => _deletePost(doc.id),
-                      )
-                          .animate(
-                              delay: Duration(
-                                  milliseconds: (index * 60).clamp(0, 360)))
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.08);
-                    },
-                  );
-                },
-              ),
+                      ),
+                      onDelete: () => _deletePost(doc.id),
+                    )
+                        .animate(
+                            delay: Duration(
+                                milliseconds: (index * 60).clamp(0, 360)))
+                        .fadeIn(duration: 280.ms)
+                        .slideY(begin: 0.08);
+                  },
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -222,8 +220,8 @@ class _MyPostCardState extends State<_MyPostCard> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Vibe3DTiltCard(
-        maxTilt: 0.032,
-        borderRadius: BorderRadius.circular(22),
+        maxTilt: 0.028,
+        borderRadius: BorderRadius.circular(20),
         child: Vibe3DFlipCard(
           isFlipped: _isFlipped,
           front: _buildFront(context),
@@ -239,7 +237,7 @@ class _MyPostCardState extends State<_MyPostCard> {
     return Container(
       decoration: BoxDecoration(
         color: vibe.cardBg,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: vibe.glassBorder),
         boxShadow: vibe.cardShadow,
       ),
@@ -264,7 +262,7 @@ class _MyPostCardState extends State<_MyPostCard> {
                     children: [
                       Text(
                         widget.username,
-                        style: GoogleFonts.poppins(
+                        style: GoogleFonts.inter(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                           color: vibe.textPrimary,
@@ -273,7 +271,7 @@ class _MyPostCardState extends State<_MyPostCard> {
                       if (widget.timestamp != null)
                         Text(
                           formatRelativeTime(widget.timestamp),
-                          style: GoogleFonts.poppins(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
                             color: vibe.textSecondary,
                           ),
@@ -284,7 +282,7 @@ class _MyPostCardState extends State<_MyPostCard> {
                 IconButton(
                   tooltip: 'Flip for stats',
                   icon: Icon(Icons.flip_camera_android_rounded,
-                      size: 19, color: vibe.textSecondary),
+                      size: 18, color: vibe.textSecondary),
                   onPressed: () {
                     HapticFeedback.selectionClick();
                     setState(() => _isFlipped = true);
@@ -307,10 +305,10 @@ class _MyPostCardState extends State<_MyPostCard> {
                       value: 'Edit',
                       child: Row(children: [
                         Icon(Icons.edit_outlined,
-                            size: 18, color: vibe.gradientEnd),
+                            size: 18, color: vibe.gradientStart),
                         const SizedBox(width: 8),
                         Text('Edit',
-                            style: GoogleFonts.poppins(color: vibe.textPrimary)),
+                            style: GoogleFonts.inter(color: vibe.textPrimary)),
                       ]),
                     ),
                     PopupMenuItem(
@@ -320,7 +318,7 @@ class _MyPostCardState extends State<_MyPostCard> {
                             size: 18, color: AppColors.error),
                         const SizedBox(width: 8),
                         Text('Delete',
-                            style: GoogleFonts.poppins(color: AppColors.error)),
+                            style: GoogleFonts.inter(color: AppColors.error)),
                       ]),
                     ),
                   ],
@@ -346,7 +344,7 @@ class _MyPostCardState extends State<_MyPostCard> {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Text(
                 widget.caption,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 13.5,
                   color: vibe.textPrimary,
                 ),
@@ -366,20 +364,12 @@ class _MyPostCardState extends State<_MyPostCard> {
         : 'Recently posted';
 
     return Container(
-      height: widget.postPic.isNotEmpty ? 372 : 185,
+      height: widget.postPic.isNotEmpty ? 370 : 185,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            vibe.cardBg,
-            vibe.gradientStart.withValues(alpha: 0.14),
-            vibe.gradientEnd.withValues(alpha: 0.2),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
+        color: vibe.cardBg,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: vibe.gradientStart.withValues(alpha: 0.35), width: 1.3),
+            color: vibe.gradientStart.withValues(alpha: 0.35), width: 1.2),
         boxShadow: vibe.cardShadow,
       ),
       padding: const EdgeInsets.all(20),
@@ -390,7 +380,7 @@ class _MyPostCardState extends State<_MyPostCard> {
             children: [
               Text(
                 'Post Insights',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: vibe.textPrimary,
@@ -412,21 +402,19 @@ class _MyPostCardState extends State<_MyPostCard> {
               const SizedBox(width: 8),
               Text(
                 formattedDate,
-                style: GoogleFonts.poppins(
-                    fontSize: 13, color: vibe.textPrimary),
+                style: GoogleFonts.inter(fontSize: 13, color: vibe.textPrimary),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.favorite_rounded,
-                  size: 16, color: AppColors.accent),
+              Icon(Icons.thumb_up_alt_rounded,
+                  size: 16, color: vibe.gradientStart),
               const SizedBox(width: 8),
               Text(
                 '${widget.likesCount} likes',
-                style: GoogleFonts.poppins(
-                    fontSize: 13, color: vibe.textPrimary),
+                style: GoogleFonts.inter(fontSize: 13, color: vibe.textPrimary),
               ),
             ],
           ),
@@ -450,7 +438,7 @@ class _MyPostCardState extends State<_MyPostCard> {
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.error,
+                    backgroundColor: AppColors.mutedSlate,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),

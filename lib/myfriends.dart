@@ -11,7 +11,6 @@ import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 
 /// Standalone screen for incoming friend requests (status = "pending").
-/// Hosts [RequestsDeckView] inside a [VibeHeader] shell.
 class MyFRIENDS extends StatefulWidget {
   final User? user;
   const MyFRIENDS({super.key, required this.user});
@@ -42,26 +41,24 @@ class _MyFRIENDSScreenState extends State<MyFRIENDS> {
 
   @override
   Widget build(BuildContext context) {
+    final vibe = context.vibe;
     return Scaffold(
-      body: AuroraBackground(
-        topIntensity: 0.55,
-        animate: false,
-        child: Column(
-          children: [
-            VibeHeader(
-              title: 'Friend Requests',
-              subtitle: _loggedUsername != null && _loggedUsername!.isNotEmpty
-                  ? 'Swipe right to accept · left to decline'
-                  : 'Pending invitations',
+      backgroundColor: vibe.scaffoldBg,
+      body: Column(
+        children: [
+          VibeHeader(
+            title: 'Friend Requests',
+            subtitle: _loggedUsername != null && _loggedUsername!.isNotEmpty
+                ? 'Swipe right to accept · left to skip'
+                : 'Pending invitations',
+          ),
+          Expanded(
+            child: RequestsDeckView(
+              user: widget.user,
+              bottomPadding: 24,
             ),
-            Expanded(
-              child: RequestsDeckView(
-                user: widget.user,
-                bottomPadding: 24,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -91,7 +88,7 @@ class RequestsDeckView extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
       backgroundColor:
-          status == 'accepted' ? AppColors.success : AppColors.error,
+          status == 'accepted' ? AppColors.success : AppColors.mutedSlate,
       content: Text(
         status == 'accepted' ? 'Friend request accepted!' : 'Request declined.',
         style: const TextStyle(color: Colors.white),
@@ -103,6 +100,8 @@ class RequestsDeckView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final myUid = user?.uid;
+    final vibe = context.vibe;
+
     if (myUid == null) {
       return const VibeEmptyState(
         icon: Icons.person_off_outlined,
@@ -136,7 +135,6 @@ class RequestsDeckView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 3D Stacked Top Card
               _TopRequestCard(
                 reqDoc: reqDocs.first,
                 remainingCount: reqDocs.length,
@@ -145,15 +143,14 @@ class RequestsDeckView extends StatelessWidget {
                 onDecline: () =>
                     _respondToRequest(context, reqDocs.first.id, 'rejected'),
               ),
-
               if (reqDocs.length > 1) ...[
                 const SizedBox(height: 24),
                 Text(
                   'Up Next (${reqDocs.length - 1})',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: context.vibe.textSecondary,
+                    color: vibe.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -178,10 +175,10 @@ class RequestsDeckView extends StatelessWidget {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         decoration: BoxDecoration(
-                          color: context.vibe.cardBg,
+                          color: vibe.cardBg,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: context.vibe.glassBorder),
-                          boxShadow: context.vibe.cardShadow,
+                          border: Border.all(color: vibe.glassBorder),
+                          boxShadow: vibe.cardShadow,
                         ),
                         child: ListTile(
                           contentPadding:
@@ -194,19 +191,19 @@ class RequestsDeckView extends StatelessWidget {
                           ),
                           title: Text(
                             name,
-                            style: GoogleFonts.poppins(
+                            style: GoogleFonts.inter(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
-                              color: context.vibe.textPrimary,
+                              color: vibe.textPrimary,
                             ),
                           ),
                           subtitle: Text(
                             email.isNotEmpty ? email : 'Wants to connect',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
-                              color: context.vibe.textSecondary,
+                              color: vibe.textSecondary,
                             ),
                           ),
                           trailing: Row(
@@ -214,14 +211,14 @@ class RequestsDeckView extends StatelessWidget {
                             children: [
                               _SmallActionBtn(
                                 icon: Icons.check_rounded,
-                                color: AppColors.success,
+                                color: vibe.gradientStart,
                                 onTap: () => _respondToRequest(
                                     context, doc.id, 'accepted'),
                               ),
                               const SizedBox(width: 8),
                               _SmallActionBtn(
                                 icon: Icons.close_rounded,
-                                color: AppColors.error,
+                                color: AppColors.mutedSlate,
                                 onTap: () => _respondToRequest(
                                     context, doc.id, 'rejected'),
                               ),
@@ -233,7 +230,7 @@ class RequestsDeckView extends StatelessWidget {
                               delay: Duration(
                                   milliseconds: (idx * 50).clamp(0, 250)))
                           .fadeIn(duration: 240.ms)
-                          .slideX(begin: 0.06);
+                          .slideX(begin: 0.05);
                     },
                   );
                 }),
@@ -281,7 +278,6 @@ class _TopRequestCard extends StatelessWidget {
             Stack(
               alignment: Alignment.center,
               children: [
-                // 3D depth card peek behind the top card
                 if (remainingCount > 1)
                   Transform(
                     alignment: Alignment.center,
@@ -289,34 +285,25 @@ class _TopRequestCard extends StatelessWidget {
                       ..translateByDouble(0.0, 14.0, 0.0, 1.0)
                       ..scaleByDouble(0.93, 0.93, 1.0, 1.0),
                     child: Container(
-                      height: 270,
+                      height: 266,
                       decoration: BoxDecoration(
                         color: vibe.cardBg.withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(24),
                         border: Border.all(color: vibe.glassBorder),
                       ),
                     ),
                   ),
-
                 Vibe3DSwipeCard(
                   key: ValueKey(reqDoc.id),
                   onAccept: onAccept,
                   onDecline: onDecline,
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                    padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          vibe.cardBg,
-                          vibe.gradientStart.withValues(alpha: 0.08),
-                          vibe.gradientEnd.withValues(alpha: 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: vibe.glassBorder, width: 1.4),
+                      color: vibe.cardBg,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: vibe.glassBorder, width: 1.2),
                       boxShadow: vibe.cardShadow,
                     ),
                     child: Column(
@@ -325,15 +312,15 @@ class _TopRequestCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
-                            color: vibe.gradientStart.withValues(alpha: 0.14),
+                            color: vibe.gradientStart.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             'NEW FRIEND REQUEST',
-                            style: GoogleFonts.poppins(
+                            style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 1.1,
+                              letterSpacing: 1.0,
                               color: vibe.gradientStart,
                             ),
                           ),
@@ -349,7 +336,7 @@ class _TopRequestCard extends StatelessWidget {
                         const SizedBox(height: 14),
                         Text(
                           name,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             color: vibe.textPrimary,
@@ -359,7 +346,7 @@ class _TopRequestCard extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             email,
-                            style: GoogleFonts.poppins(
+                            style: GoogleFonts.inter(
                               fontSize: 12.5,
                               color: vibe.textSecondary,
                             ),
@@ -367,8 +354,8 @@ class _TopRequestCard extends StatelessWidget {
                         ],
                         const SizedBox(height: 18),
                         Text(
-                          'Drag card right to accept or left to decline',
-                          style: GoogleFonts.poppins(
+                          'Drag card right to accept or left to skip',
+                          style: GoogleFonts.inter(
                             fontSize: 11.5,
                             color: vibe.textSecondary,
                           ),
@@ -385,8 +372,8 @@ class _TopRequestCard extends StatelessWidget {
               children: [
                 _RoundDecisionButton(
                   icon: Icons.close_rounded,
-                  label: 'Decline',
-                  color: AppColors.error,
+                  label: 'Skip',
+                  color: AppColors.mutedSlate,
                   onTap: () {
                     HapticFeedback.lightImpact();
                     onDecline();
@@ -396,7 +383,7 @@ class _TopRequestCard extends StatelessWidget {
                 _RoundDecisionButton(
                   icon: Icons.check_rounded,
                   label: 'Accept',
-                  color: AppColors.success,
+                  color: vibe.gradientStart,
                   onTap: () {
                     HapticFeedback.mediumImpact();
                     onAccept();
@@ -431,25 +418,25 @@ class _RoundDecisionButton extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 58,
-            height: 58,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: color.withValues(alpha: 0.35),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
+                  color: color.withValues(alpha: 0.28),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
                 ),
               ],
             ),
-            child: Icon(icon, color: Colors.white, size: 28),
+            child: Icon(icon, color: Colors.white, size: 27),
           ),
           const SizedBox(height: 6),
           Text(
             label,
-            style: GoogleFonts.poppins(
+            style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,

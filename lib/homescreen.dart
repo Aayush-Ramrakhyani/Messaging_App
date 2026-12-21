@@ -16,9 +16,9 @@ import 'package:my_project1/commentsscreen.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Social feed — streams all posts ordered by timestamp (newest first).
-/// Features: active online friends strip, dark-aware shimmer skeletons,
-/// 3D interactive tilt & card-flip metadata, double-tap heart burst,
-/// modal bottom-sheet comments, and pinch-to-zoom full image Hero viewer.
+/// Clean Signal/Telegram-inspired card layout with active friends strip,
+/// 3D interactive tilt & card-flip insights, double-tap like burst,
+/// modal comments sheet, and zoomable Hero viewer.
 class MyHomeScreen extends StatefulWidget {
   const MyHomeScreen({super.key});
 
@@ -101,7 +101,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
         margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: vibe.cardBg,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,8 +183,8 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Active Vibes',
-                      style: GoogleFonts.outfit(
+                      'Active Now',
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: vibe.textSecondary,
@@ -238,7 +238,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                               name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
+                              style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 color: vibe.textPrimary,
@@ -301,7 +301,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
           }
 
           return RefreshIndicator(
-            color: vibe.gradientEnd,
+            color: vibe.gradientStart,
             onRefresh: () async {
               await _loadCurrentUserAndFriends();
               await Future.delayed(const Duration(milliseconds: 350));
@@ -367,12 +367,12 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                     )
                         .animate(
                             delay: Duration(
-                                milliseconds: (index * 70).clamp(0, 420)))
+                                milliseconds: (index * 65).clamp(0, 380)))
                         .slideY(
-                            begin: 0.12,
-                            duration: 380.ms,
+                            begin: 0.1,
+                            duration: 340.ms,
                             curve: Curves.easeOutCubic)
-                        .fadeIn(duration: 300.ms);
+                        .fadeIn(duration: 280.ms);
                   },
                 );
               },
@@ -383,8 +383,6 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
     );
   }
 }
-
-// ── Post card widget (3D Tilt + 3D Flip + Double-tap heart) ──────────────────
 
 class _PostCard extends StatefulWidget {
   final String docId;
@@ -446,17 +444,17 @@ class _PostCardState extends State<_PostCard>
     super.initState();
     _heartController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 280),
     );
     _heartScale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.45), weight: 50),
-      TweenSequenceItem(tween: Tween(begin: 1.45, end: 1.0), weight: 50),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.4), weight: 50),
+      TweenSequenceItem(tween: Tween(begin: 1.4, end: 1.0), weight: 50),
     ]).animate(
         CurvedAnimation(parent: _heartController, curve: Curves.easeInOut));
 
     _burstController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 620),
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() => _showBurst = false);
@@ -506,10 +504,10 @@ class _PostCardState extends State<_PostCard>
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       child: Vibe3DTiltCard(
-        maxTilt: 0.032,
-        borderRadius: BorderRadius.circular(22),
+        maxTilt: 0.028,
+        borderRadius: BorderRadius.circular(20),
         child: Vibe3DFlipCard(
           isFlipped: _isFlipped,
           front: _buildFrontCard(context),
@@ -526,7 +524,7 @@ class _PostCardState extends State<_PostCard>
     return Container(
       decoration: BoxDecoration(
         color: vibe.cardBg,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: vibe.glassBorder, width: 1),
         boxShadow: vibe.cardShadow,
       ),
@@ -534,7 +532,6 @@ class _PostCardState extends State<_PostCard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: avatar + username + relative time + 3D flip toggle
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
             child: Row(
@@ -542,7 +539,7 @@ class _PostCardState extends State<_PostCard>
                 VibeAvatar(
                   imageUrl: widget.profilePic,
                   name: widget.username,
-                  radius: 21,
+                  radius: 20,
                   showRing: true,
                   isOnline: widget.isOnline,
                   heroTag: widget.avatarHeroTag,
@@ -555,7 +552,7 @@ class _PostCardState extends State<_PostCard>
                     children: [
                       Text(
                         widget.username,
-                        style: GoogleFonts.poppins(
+                        style: GoogleFonts.inter(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                           color: vibe.textPrimary,
@@ -564,7 +561,7 @@ class _PostCardState extends State<_PostCard>
                       if (relTime.isNotEmpty)
                         Text(
                           relTime,
-                          style: GoogleFonts.poppins(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
                             color: vibe.textSecondary,
                           ),
@@ -575,7 +572,7 @@ class _PostCardState extends State<_PostCard>
                 IconButton(
                   tooltip: 'Post details',
                   icon: Icon(Icons.flip_camera_android_rounded,
-                      size: 19, color: vibe.textSecondary),
+                      size: 18, color: vibe.textSecondary),
                   onPressed: () {
                     HapticFeedback.selectionClick();
                     setState(() => _isFlipped = true);
@@ -585,7 +582,6 @@ class _PostCardState extends State<_PostCard>
             ),
           ),
 
-          // Post image with double-tap heart burst + Hero zoom
           if (widget.postPic.isNotEmpty)
             GestureDetector(
               onTap: widget.onImageTap,
@@ -598,10 +594,10 @@ class _PostCardState extends State<_PostCard>
                     child: Image.network(
                       widget.postPic,
                       width: double.infinity,
-                      height: 300,
+                      height: 296,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
-                        height: 300,
+                        height: 296,
                         color: vibe.elevatedBg,
                         child: Icon(Icons.broken_image_rounded,
                             size: 60, color: vibe.textHint),
@@ -623,13 +619,13 @@ class _PostCardState extends State<_PostCard>
                           child: Transform.scale(
                             scale: scale.clamp(0.2, 1.5),
                             child: Icon(
-                              Icons.favorite_rounded,
-                              size: 86,
-                              color: AppColors.accent,
+                              Icons.thumb_up_rounded,
+                              size: 82,
+                              color: vibe.auroraGlow,
                               shadows: [
                                 Shadow(
                                   color: Colors.black.withValues(alpha: 0.35),
-                                  blurRadius: 18,
+                                  blurRadius: 16,
                                 ),
                               ],
                             ),
@@ -646,14 +642,13 @@ class _PostCardState extends State<_PostCard>
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
               child: Text(
                 widget.caption,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 13.5,
                   color: vibe.textPrimary,
                 ),
               ),
             ),
 
-          // Actions: like + comments
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 4, 14, 10),
             child: Row(
@@ -663,20 +658,22 @@ class _PostCardState extends State<_PostCard>
                   child: IconButton(
                     icon: Icon(
                       widget.isLiked
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                          ? Icons.thumb_up_alt_rounded
+                          : Icons.thumb_up_alt_outlined,
                       color: widget.isLiked
-                          ? AppColors.accent
+                          ? vibe.gradientStart
                           : vibe.textSecondary,
-                      size: 24,
+                      size: 22,
                     ),
                     onPressed: _onLike,
                   ),
                 ),
                 Text(
                   '${widget.likes.length}',
-                  style: GoogleFonts.poppins(
-                    color: widget.isLiked ? AppColors.accent : vibe.textSecondary,
+                  style: GoogleFonts.inter(
+                    color: widget.isLiked
+                        ? vibe.gradientStart
+                        : vibe.textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -692,9 +689,9 @@ class _PostCardState extends State<_PostCard>
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                       ),
                       icon: const Icon(Icons.chat_bubble_outline_rounded,
-                          size: 20),
+                          size: 19),
                       label: Text('$count',
-                          style: GoogleFonts.poppins(
+                          style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           )),
@@ -718,21 +715,13 @@ class _PostCardState extends State<_PostCard>
         : 'Just shared';
 
     return Container(
-      height: widget.postPic.isNotEmpty ? 415 : 190,
+      height: widget.postPic.isNotEmpty ? 408 : 190,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            vibe.cardBg,
-            vibe.gradientStart.withValues(alpha: 0.14),
-            vibe.gradientEnd.withValues(alpha: 0.18),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
+        color: vibe.cardBg,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: vibe.gradientStart.withValues(alpha: 0.35),
-          width: 1.3,
+          width: 1.2,
         ),
         boxShadow: vibe.cardShadow,
       ),
@@ -755,7 +744,7 @@ class _PostCardState extends State<_PostCard>
                   children: [
                     Text(
                       widget.username,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: vibe.textPrimary,
@@ -763,7 +752,7 @@ class _PostCardState extends State<_PostCard>
                     ),
                     Text(
                       'Post Snapshot',
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         color: vibe.gradientStart,
                         fontWeight: FontWeight.w600,
@@ -791,7 +780,7 @@ class _PostCardState extends State<_PostCard>
           ),
           const SizedBox(height: 12),
           _DetailRow(
-            icon: Icons.favorite_rounded,
+            icon: Icons.thumb_up_alt_rounded,
             label: 'Likes',
             value: '${widget.likes.length} reactions',
           ),
@@ -823,7 +812,7 @@ class _PostCardState extends State<_PostCard>
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: vibe.gradientEnd,
+                    backgroundColor: vibe.gradientStart,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
@@ -866,7 +855,7 @@ class _DetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 11,
                   color: vibe.textSecondary,
                 ),
@@ -875,7 +864,7 @@ class _DetailRow extends StatelessWidget {
                 value,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: vibe.textPrimary,
@@ -888,8 +877,6 @@ class _DetailRow extends StatelessWidget {
     );
   }
 }
-
-// ── Zoomable Full-screen image viewer ────────────────────────────────────────
 
 class _FullImageScreen extends StatelessWidget {
   final String imageUrl;

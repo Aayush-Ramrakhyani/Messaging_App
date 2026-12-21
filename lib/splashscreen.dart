@@ -9,7 +9,7 @@ import 'package:my_project1/dashboardscreen.dart';
 import 'package:my_project1/loginscreen.dart';
 
 /// Animated 3D launch screen shown for ~2.8 s before navigating.
-/// If a Firebase user session exists → Dashboard; otherwise → LoginScreen.
+/// Uses a clean midnight-slate and cobalt/sky palette inspired by Signal/Telegram.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -93,20 +93,19 @@ class _SplashScreenState extends State<SplashScreen>
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF0E1736),
-              vibe.gradientStart,
-              vibe.gradientEnd,
+              Color(0xFF0F141C),
+              Color(0xFF161D29),
+              Color(0xFF1E2738),
             ],
           ),
         ),
         child: Stack(
           children: [
-            // Soft ambient aurora highlight
             Positioned(
               top: -90,
               right: -70,
@@ -117,7 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      vibe.auroraGlow.withValues(alpha: 0.35),
+                      vibe.gradientStart.withValues(alpha: 0.28),
                       Colors.transparent,
                     ],
                   ),
@@ -136,22 +135,15 @@ class _SplashScreenState extends State<SplashScreen>
                         scale: _scale,
                         child: Column(
                           children: [
-                            const Vibe3DEmblem(size: 118),
+                            const Vibe3DEmblem(size: 116),
                             const SizedBox(height: 16),
                             Text(
                               'Vibe',
-                              style: GoogleFonts.outfit(
-                                fontSize: 58,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 6,
-                                shadows: [
-                                  Shadow(
-                                    color:
-                                        vibe.auroraGlow.withValues(alpha: 0.6),
-                                    blurRadius: 20,
-                                  ),
-                                ],
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 54,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFFF1F5F9),
+                                letterSpacing: 4,
                               ),
                             ),
                           ],
@@ -164,12 +156,12 @@ class _SplashScreenState extends State<SplashScreen>
                       child: FadeTransition(
                         opacity: _taglineFade,
                         child: Text(
-                          'Connect  ·  Share  ·  Vibe',
-                          style: GoogleFonts.poppins(
+                          'Connect  ·  Share  ·  Chat',
+                          style: GoogleFonts.inter(
                             fontSize: 15,
-                            color: Colors.white70,
-                            letterSpacing: 2.5,
-                            fontWeight: FontWeight.w400,
+                            color: const Color(0xFF94A3B8),
+                            letterSpacing: 2.2,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -177,7 +169,7 @@ class _SplashScreenState extends State<SplashScreen>
                     const SizedBox(height: 72),
                     FadeTransition(
                       opacity: _taglineFade,
-                      child: const _PulseDots(),
+                      child: _PulseDots(dotColor: vibe.auroraGlow),
                     ),
                   ],
                 ),
@@ -190,9 +182,9 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Three dots that pulse sequentially to show loading activity.
 class _PulseDots extends StatefulWidget {
-  const _PulseDots();
+  final Color dotColor;
+  const _PulseDots({required this.dotColor});
 
   @override
   State<_PulseDots> createState() => _PulseDotsState();
@@ -237,7 +229,7 @@ class _PulseDotsState extends State<_PulseDots>
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.78),
+                  color: widget.dotColor.withValues(alpha: 0.85),
                   shape: BoxShape.circle,
                 ),
               ),

@@ -19,7 +19,6 @@ import 'package:my_project1/dashboardscreen.dart';
 import 'package:my_project1/forgotpassword_screen.dart';
 
 /// Email/password login screen with an interactive 3D card-flip into registration.
-/// Adapts fully to light/dark themes and all [VibePalette] variants.
 class MYLoginScreen extends StatelessWidget {
   const MYLoginScreen({super.key});
 
@@ -29,8 +28,8 @@ class MYLoginScreen extends StatelessWidget {
   }
 }
 
-/// Shared Aurora + 3D Flip Auth Shell backing both [MYLoginScreen] and
-/// [MyRegistrationScreen] without duplicating scaffold or background layout.
+/// Minimalist blue-slate Auth Shell with 3D card flip backing both
+/// [MYLoginScreen] and [MyRegistrationScreen].
 class VibeAuthShell extends StatefulWidget {
   final bool initialRegister;
 
@@ -41,13 +40,11 @@ class VibeAuthShell extends StatefulWidget {
 }
 
 class _VibeAuthShellState extends State<VibeAuthShell> {
-  // Login state
   final _loginEmail = TextEditingController();
   final _loginPassword = TextEditingController();
   final _loginFormKey = GlobalKey<FormState>();
   bool _isLoginLoading = false;
 
-  // Register state
   final _regUsername = TextEditingController();
   final _regEmail = TextEditingController();
   final _regPassword = TextEditingController();
@@ -173,16 +170,16 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
 
     return Scaffold(
       body: AuroraBackground(
-        topIntensity: 1.15,
+        topIntensity: 0.85,
+        animate: true,
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(
               children: [
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
 
-                // 3D Emblem or Register Avatar Picker
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 350),
                   child: _isRegisterMode
@@ -218,7 +215,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                                     gradient: vibe.primaryGradient,
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                        color: Colors.white, width: 2),
+                                        color: vibe.cardBg, width: 2),
                                   ),
                                   child: const Icon(Icons.camera_alt_rounded,
                                       size: 15, color: Colors.white),
@@ -229,43 +226,39 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                         )
                       : const Vibe3DEmblem(
                           key: ValueKey('login_emblem'),
-                          size: 76,
+                          size: 74,
                         ),
                 ),
 
-                const SizedBox(height: 10),
-                ShaderMask(
-                  shaderCallback: (bounds) =>
-                      vibe.primaryGradient.createShader(bounds),
-                  child: Text(
-                    _isRegisterMode ? 'Create Account' : 'Vibe',
-                    style: GoogleFonts.outfit(
-                      fontSize: _isRegisterMode ? 28 : 36,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      letterSpacing: _isRegisterMode ? 0.2 : 1.8,
-                    ),
+                const SizedBox(height: 12),
+                Text(
+                  _isRegisterMode ? 'Create Account' : 'Vibe',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: _isRegisterMode ? 27 : 34,
+                    fontWeight: FontWeight.w800,
+                    color: vibe.textPrimary,
+                    letterSpacing: _isRegisterMode ? -0.3 : 1.0,
                   ),
                 ).animate().fadeIn(delay: 120.ms).slideY(begin: 0.2),
 
+                const SizedBox(height: 4),
                 Text(
                   _isRegisterMode
-                      ? 'Join the Vibe community'
-                      : 'Connect. Share. Vibe.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
+                      ? 'Create your profile to start messaging'
+                      : 'Private, fast messaging with your circle',
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
                     color: vibe.textSecondary,
                   ),
-                ).animate().fadeIn(delay: 200.ms),
+                ).animate().fadeIn(delay: 180.ms),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
 
-                // 3D Flipping Auth Card (Login <-> Register)
                 Vibe3DFlipCard(
                   isFlipped: _isRegisterMode,
                   front: _buildLoginCard(context),
                   back: _buildRegisterCard(context),
-                ).animate().fadeIn(delay: 240.ms).slideY(begin: 0.08),
+                ).animate().fadeIn(delay: 220.ms).slideY(begin: 0.08),
 
                 const SizedBox(height: 28),
               ],
@@ -280,28 +273,28 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
     final vibe = context.vibe;
 
     return Vibe3DTiltCard(
-      maxTilt: 0.035,
-      borderRadius: BorderRadius.circular(28),
+      maxTilt: 0.03,
+      borderRadius: BorderRadius.circular(24),
       child: GlassContainer(
-        borderRadius: 28,
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        borderRadius: 24,
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
         child: Form(
           key: _loginFormKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Welcome back!',
-                style: GoogleFonts.outfit(
-                  fontSize: 23,
+                'Welcome back',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: vibe.textPrimary,
                 ),
               ),
               const SizedBox(height: 3),
               Text(
-                'Sign in to continue your vibe',
-                style: GoogleFonts.poppins(
+                'Sign in to continue',
+                style: GoogleFonts.inter(
                   fontSize: 13,
                   color: vibe.textSecondary,
                 ),
@@ -333,9 +326,9 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                   ),
                   child: Text(
                     'Forgot Password?',
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
-                      color: vibe.gradientEnd,
+                      color: vibe.gradientStart,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -354,7 +347,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                 children: [
                   Text(
                     "Don't have an account? ",
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       color: vibe.textSecondary,
                     ),
@@ -363,7 +356,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                     onTap: () => setState(() => _isRegisterMode = true),
                     child: Text(
                       'Register',
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: vibe.gradientStart,
@@ -383,11 +376,11 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
     final vibe = context.vibe;
 
     return Vibe3DTiltCard(
-      maxTilt: 0.035,
-      borderRadius: BorderRadius.circular(28),
+      maxTilt: 0.03,
+      borderRadius: BorderRadius.circular(24),
       child: GlassContainer(
-        borderRadius: 28,
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        borderRadius: 24,
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
         child: Form(
           key: _regFormKey,
           child: Column(
@@ -395,8 +388,8 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
             children: [
               Text(
                 'Get started',
-                style: GoogleFonts.outfit(
-                  fontSize: 23,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: vibe.textPrimary,
                 ),
@@ -404,8 +397,8 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
               const SizedBox(height: 3),
               Text(
                 'Tap the avatar above to choose a photo',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
                   color: vibe.textSecondary,
                 ),
               ),
@@ -441,7 +434,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                 text: 'Sign Up',
                 onPressed: _isRegLoading ? null : _register,
                 isLoading: _isRegLoading,
-                icon: Icons.rocket_launch_rounded,
+                icon: Icons.check_circle_outline_rounded,
               ),
               const SizedBox(height: 20),
               Row(
@@ -449,7 +442,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                 children: [
                   Text(
                     'Already have an account? ',
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       color: vibe.textSecondary,
                     ),
@@ -458,7 +451,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                     onTap: () => setState(() => _isRegisterMode = false),
                     child: Text(
                       'Log In',
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: vibe.gradientStart,

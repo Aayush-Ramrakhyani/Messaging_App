@@ -44,7 +44,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightFor(VibePalette.ocean),
+        theme: AppTheme.lightFor(VibePalette.sky),
         home: StatefulBuilder(
           builder: (context, setState) => Scaffold(
             body: Column(
@@ -81,12 +81,12 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkFor(VibePalette.sunset),
+        theme: AppTheme.darkFor(VibePalette.azure),
         home: Scaffold(
           body: Column(
             children: [
               GradientButton(
-                text: 'Send Vibe',
+                text: 'Send Message',
                 onPressed: () => taps++,
               ),
               const GradientButton(
@@ -99,20 +99,21 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Send Vibe'));
+    await tester.tap(find.text('Send Message'));
     await tester.pump();
     expect(taps, 1);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('VibeEmptyState and VibeAvatar render cleanly in dark mode',
+  testWidgets('VibeHeader, VibeEmptyState, and VibeAvatar render in dark mode',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkFor(VibePalette.emerald),
+        theme: AppTheme.darkFor(VibePalette.graphite),
         home: const Scaffold(
           body: Column(
             children: [
+              VibeHeader(title: 'Messages', showBack: false),
               VibeAvatar(
                 imageUrl: '',
                 name: 'Aayush',
@@ -130,6 +131,7 @@ void main() {
       ),
     );
 
+    expect(find.text('Messages'), findsOneWidget);
     expect(find.text('A'), findsOneWidget);
     expect(find.text('All caught up'), findsOneWidget);
     expect(find.text('No pending requests'), findsOneWidget);
@@ -141,7 +143,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkFor(VibePalette.electric),
+        theme: AppTheme.darkFor(VibePalette.cobalt),
         home: Scaffold(
           body: AuroraBackground(
             animate: false,
