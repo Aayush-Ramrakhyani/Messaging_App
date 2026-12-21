@@ -308,7 +308,15 @@ class _AccountScreenState extends State<AccountScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: vibe.cardBg,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    vibe.cardBg,
+                                    vibe.gradientStart.withValues(alpha: 0.1),
+                                    vibe.gradientEnd.withValues(alpha: 0.14),
+                                  ],
+                                ),
                                 borderRadius: BorderRadius.circular(22),
                                 border: Border.all(
                                     color: vibe.glassBorder, width: 1.1),
@@ -455,11 +463,11 @@ class _AccountScreenState extends State<AccountScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.palette_outlined,
+                          Icon(Icons.gradient_rounded,
                               size: 18, color: vibe.gradientStart),
                           const SizedBox(width: 8),
                           Text(
-                            'Chat Accent Theme',
+                            'Gradient Theme',
                             style: GoogleFonts.inter(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
@@ -514,7 +522,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                     Icon(
                                       isSelected
                                           ? Icons.check_circle_rounded
-                                          : Icons.chat_bubble_rounded,
+                                          : Icons.auto_awesome_rounded,
                                       color: Colors.white,
                                       size: 18,
                                     ),

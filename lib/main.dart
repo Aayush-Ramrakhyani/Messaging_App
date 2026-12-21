@@ -11,11 +11,11 @@ import 'package:my_project1/splashscreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Global notifiers — AccountScreen writes to these to toggle dark mode or
-/// switch the active Vibe palette live across the app.
+/// switch the active Vibe gradient palette live across the app.
 final ValueNotifier<ThemeMode> themeModeNotifier =
     ValueNotifier(ThemeMode.light);
 final ValueNotifier<VibePalette> paletteNotifier =
-    ValueNotifier(VibePalette.cobalt);
+    ValueNotifier(VibePalette.solar);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +34,7 @@ void main() async {
     return;
   }
 
-  // Restore saved theme mode & chat palette preference
+  // Restore saved theme mode & gradient palette preference
   final prefs = await SharedPreferences.getInstance();
   final isDark = prefs.getBool('dark_mode') ?? false;
   themeModeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
@@ -43,7 +43,7 @@ void main() async {
   if (savedPalette != null) {
     paletteNotifier.value = VibePalette.values.firstWhere(
       (p) => p.name == savedPalette,
-      orElse: () => VibePalette.cobalt,
+      orElse: () => VibePalette.solar,
     );
   }
 

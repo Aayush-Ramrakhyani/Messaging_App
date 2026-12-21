@@ -42,7 +42,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   final _picker = ImagePicker();
   bool _isSending = false;
 
-  static const _reactionEmojis = ['👍', '🔥', '😂', '😮', '💙'];
+  static const _reactionEmojis = ['👍', '🔥', '✨', '😂', '💛'];
 
   @override
   void dispose() {
@@ -51,15 +51,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     super.dispose();
   }
 
-  // Cohesive blue/cyan/amber/slate sender labels (zero purple, red, or green).
+  // Warm gold, bronze, honey, and caramel sender labels (zero blue/purple/red/green).
   Color _senderColor(String name) {
     const palette = [
-      Color(0xFF3A76F0),
-      Color(0xFF0284C7),
       Color(0xFFD97706),
-      Color(0xFF0891B2),
-      Color(0xFF475569),
       Color(0xFFB45309),
+      Color(0xFFE09F3E),
+      Color(0xFFCD7F32),
+      Color(0xFFA95C20),
+      Color(0xFF786D63),
     ];
     return palette[name.hashCode.abs() % palette.length];
   }
@@ -268,7 +268,6 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   Widget build(BuildContext context) {
     final vibe = context.vibe;
-    final sentColor = context.isDark ? vibe.darkBubble : vibe.gradientStart;
 
     return Scaffold(
       backgroundColor: vibe.scaffoldBg,
@@ -281,7 +280,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                gradient: vibe.diagonalGradient,
+                color: Colors.white.withValues(alpha: 0.22),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Center(
@@ -441,11 +440,23 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                             : const EdgeInsets.symmetric(
                                                 horizontal: 13, vertical: 8),
                                         decoration: BoxDecoration(
-                                          color: isMe
-                                              ? sentColor
-                                              : vibe.receivedBubble,
+                                          gradient: isMe
+                                              ? vibe.sentBubbleGradient
+                                              : null,
+                                          color:
+                                              isMe ? null : vibe.receivedBubble,
                                           borderRadius:
                                               _bubbleRadius(isMe, isLast),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: (isMe
+                                                      ? vibe.gradientEnd
+                                                      : Colors.black)
+                                                  .withValues(alpha: 0.08),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
                                         ),
                                         child: type == 'image' &&
                                                 imageUrl != null

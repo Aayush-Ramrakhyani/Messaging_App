@@ -16,8 +16,8 @@ import 'package:my_project1/postscreen.dart';
 
 // ignore: must_be_immutable
 /// Main shell of the app.
-/// Uses a clean Signal/Telegram-inspired frosted header and a floating
-/// Liquid-Glass bottom navigation dock.
+/// Hosts Feed, People, Post, and Settings with a rich curved gradient top bar
+/// and a floating Liquid-Glass bottom navigation dock.
 class Dashboard extends StatefulWidget {
   final User? user;
   const Dashboard({super.key, required this.user});
@@ -122,13 +122,16 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                     actions: [
                       Container(
                         decoration: BoxDecoration(
-                          color: vibe.gradientStart.withValues(alpha: 0.12),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28),
+                          ),
                         ),
                         child: IconButton(
                           tooltip: 'Messages',
-                          icon: Icon(Icons.chat_bubble_outline_rounded,
-                              color: vibe.gradientStart, size: 21),
+                          icon: const Icon(Icons.chat_bubble_outline_rounded,
+                              color: Colors.white, size: 21),
                           onPressed: () => Navigator.push(
                             context,
                             SlidePageRoute(
@@ -192,7 +195,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 8),
                           decoration: BoxDecoration(
-                            gradient: isActive ? vibe.primaryGradient : null,
+                            gradient: isActive ? vibe.diagonalGradient : null,
                             borderRadius: BorderRadius.circular(18),
                             boxShadow: isActive ? vibe.buttonShadow : [],
                           ),

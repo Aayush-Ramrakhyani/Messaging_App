@@ -69,24 +69,25 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                 : 'Direct & group conversations',
             bottom: Container(
               decoration: BoxDecoration(
-                color: vibe.elevatedBg,
+                color: Colors.white.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vibe.border),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.24),
+                ),
               ),
               child: TextField(
                 controller: _searchController,
-                style: GoogleFonts.inter(
-                    color: vibe.textPrimary, fontSize: 13.5),
+                style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5),
                 decoration: InputDecoration(
                   hintText: 'Search chats…',
                   hintStyle:
-                      GoogleFonts.inter(color: vibe.textHint, fontSize: 13),
-                  prefixIcon: Icon(Icons.search_rounded,
-                      color: vibe.textSecondary, size: 20),
+                      GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      color: Colors.white70, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.close_rounded,
-                              color: vibe.textSecondary, size: 18),
+                          icon: const Icon(Icons.close_rounded,
+                              color: Colors.white70, size: 18),
                           onPressed: _searchController.clear,
                         )
                       : null,

@@ -9,7 +9,7 @@ import 'package:my_project1/dashboardscreen.dart';
 import 'package:my_project1/loginscreen.dart';
 
 /// Animated 3D launch screen shown for ~2.8 s before navigating.
-/// Uses a clean midnight-slate and cobalt/sky palette inspired by Signal/Telegram.
+/// Uses deep Obsidian Espresso paired with warm Solar Gold & Bronze glow.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -98,9 +98,9 @@ class _SplashScreenState extends State<SplashScreen>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF0F141C),
-              Color(0xFF161D29),
-              Color(0xFF1E2738),
+              Color(0xFF161311),
+              Color(0xFF1F1A17),
+              Color(0xFF2B2219),
             ],
           ),
         ),
@@ -116,7 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      vibe.gradientStart.withValues(alpha: 0.28),
+                      vibe.gradientStart.withValues(alpha: 0.32),
                       Colors.transparent,
                     ],
                   ),
@@ -135,15 +135,19 @@ class _SplashScreenState extends State<SplashScreen>
                         scale: _scale,
                         child: Column(
                           children: [
-                            const Vibe3DEmblem(size: 116),
+                            const Vibe3DEmblem(size: 118),
                             const SizedBox(height: 16),
-                            Text(
-                              'Vibe',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 54,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFFF1F5F9),
-                                letterSpacing: 4,
+                            ShaderMask(
+                              shaderCallback: (bounds) =>
+                                  vibe.diagonalGradient.createShader(bounds),
+                              child: Text(
+                                'Vibe',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 56,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: 4,
+                                ),
                               ),
                             ),
                           ],
@@ -159,7 +163,7 @@ class _SplashScreenState extends State<SplashScreen>
                           'Connect  ·  Share  ·  Chat',
                           style: GoogleFonts.inter(
                             fontSize: 15,
-                            color: const Color(0xFF94A3B8),
+                            color: const Color(0xFFB2A79B),
                             letterSpacing: 2.2,
                             fontWeight: FontWeight.w500,
                           ),

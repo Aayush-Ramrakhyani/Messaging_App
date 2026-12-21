@@ -21,8 +21,8 @@ String formatRelativeTime(Timestamp? timestamp) {
   return '${d.day}/${d.month}/${d.year}';
 }
 
-/// Clean Signal/Telegram-inspired surface backdrop with restrained ambient
-/// sky-blue lighting on auth/splash screens and calm neutral canvas in chat/feed.
+/// Warm ambient glow background with soft golden/bronze radial orbs over
+/// Champagne (#F7F4EF) light mode or Obsidian (#12100E) dark mode.
 class AuroraBackground extends StatefulWidget {
   final Widget child;
   final double topIntensity;
@@ -31,8 +31,8 @@ class AuroraBackground extends StatefulWidget {
   const AuroraBackground({
     super.key,
     required this.child,
-    this.topIntensity = 0.25,
-    this.animate = false,
+    this.topIntensity = 0.65,
+    this.animate = true,
   });
 
   @override
@@ -66,13 +66,6 @@ class _AuroraBackgroundState extends State<AuroraBackground>
     final vibe = context.vibe;
     final isDark = context.isDark;
 
-    if (widget.topIntensity <= 0.35 && !widget.animate) {
-      return Container(
-        color: vibe.scaffoldBg,
-        child: widget.child,
-      );
-    }
-
     return Container(
       color: vibe.scaffoldBg,
       child: Stack(
@@ -81,28 +74,28 @@ class _AuroraBackgroundState extends State<AuroraBackground>
             animation: _controller,
             builder: (_, __) {
               final t = _controller.value * math.pi;
-              final driftX = math.sin(t) * 20;
+              final driftX = math.sin(t) * 22;
               final driftY = math.cos(t) * 14;
 
               return Stack(
                 children: [
                   Positioned(
-                    top: -120 + driftY,
+                    top: -115 + driftY,
                     left: -70 + driftX,
                     child: _GlowOrb(
-                      size: 290,
+                      size: 300,
                       color: vibe.gradientStart.withValues(
-                        alpha: (isDark ? 0.22 : 0.14) * widget.topIntensity,
+                        alpha: (isDark ? 0.24 : 0.16) * widget.topIntensity,
                       ),
                     ),
                   ),
                   Positioned(
-                    top: -70 - driftY,
+                    top: -65 - driftY,
                     right: -80 - driftX,
                     child: _GlowOrb(
-                      size: 260,
+                      size: 270,
                       color: vibe.auroraGlow.withValues(
-                        alpha: (isDark ? 0.18 : 0.12) * widget.topIntensity,
+                        alpha: (isDark ? 0.22 : 0.18) * widget.topIntensity,
                       ),
                     ),
                   ),
@@ -140,7 +133,7 @@ class _GlowOrb extends StatelessWidget {
   }
 }
 
-/// Frosted glass container modeled after iOS/Telegram Liquid Glass controls.
+/// Frosted glass container with warm champagne/obsidian border and shadow.
 class GlassContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -189,8 +182,7 @@ class GlassContainer extends StatelessWidget {
   }
 }
 
-/// Minimalist Signal/Telegram-style frosted top navigation header with hairline
-/// divider and clean typography.
+/// Curated 135-degree luxury gradient header shared across Vibe screens.
 class VibeHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -215,80 +207,82 @@ class VibeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final vibe = context.vibe;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: vibe.cardBg.withValues(alpha: context.isDark ? 0.92 : 0.96),
-            border: Border(
-              bottom: BorderSide(color: vibe.divider, width: 1),
-            ),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: vibe.diagonalGradient,
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(24),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: vibe.gradientEnd.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                showBack ? 6 : 20,
-                8,
-                14,
-                bottom != null ? 12 : 12,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            showBack ? 6 : 20,
+            8,
+            14,
+            bottom != null ? 14 : 15,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      if (showBack)
-                        IconButton(
-                          icon: Icon(Icons.arrow_back_ios_new_rounded,
-                              color: vibe.gradientStart, size: 20),
-                          onPressed: onBack ?? () => Navigator.pop(context),
-                        ),
-                      if (leading != null) ...[
-                        leading!,
-                        const SizedBox(width: 10),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                                color: vibe.textPrimary,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                            if (subtitle != null && subtitle!.isNotEmpty)
-                              Text(
-                                subtitle!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: vibe.textSecondary,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (actions != null) ...actions!,
-                    ],
-                  ),
-                  if (bottom != null) ...[
-                    const SizedBox(height: 10),
-                    bottom!,
+                  if (showBack)
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white, size: 20),
+                      onPressed: onBack ?? () => Navigator.pop(context),
+                    ),
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 10),
                   ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (subtitle != null && subtitle!.isNotEmpty)
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.86),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (actions != null) ...actions!,
                 ],
               ),
-            ),
+              if (bottom != null) ...[
+                const SizedBox(height: 12),
+                bottom!,
+              ],
+            ],
           ),
         ),
       ),
@@ -296,8 +290,8 @@ class VibeHeader extends StatelessWidget {
   }
 }
 
-/// Reusable user avatar with optional blue-slate ring, initials fallback,
-/// Hero animation, and ice-blue online status dot.
+/// Reusable user avatar with optional gradient ring, initials fallback,
+/// Hero animation, and warm amber-gold online status dot.
 class VibeAvatar extends StatelessWidget {
   final String imageUrl;
   final String name;
@@ -324,7 +318,7 @@ class VibeAvatar extends StatelessWidget {
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '';
 
     Widget avatar = Container(
-      padding: showRing ? const EdgeInsets.all(2.0) : EdgeInsets.zero,
+      padding: showRing ? const EdgeInsets.all(2.1) : EdgeInsets.zero,
       decoration: showRing
           ? BoxDecoration(
               shape: BoxShape.circle,
@@ -382,7 +376,7 @@ class VibeAvatar extends StatelessWidget {
                 border: Border.all(color: vibe.cardBg, width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.online.withValues(alpha: 0.45),
+                    color: AppColors.online.withValues(alpha: 0.5),
                     blurRadius: 6,
                   ),
                 ],
@@ -426,18 +420,16 @@ class VibeEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 74,
-              height: 74,
+              width: 76,
+              height: 76,
               decoration: BoxDecoration(
-                color: vibe.gradientStart.withValues(alpha: 0.12),
+                gradient: vibe.diagonalGradient,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: vibe.gradientStart.withValues(alpha: 0.25),
-                ),
+                boxShadow: vibe.buttonShadow,
               ),
-              child: Icon(icon, color: vibe.gradientStart, size: 34),
+              child: Icon(icon, color: Colors.white, size: 36),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               title,
               textAlign: TextAlign.center,

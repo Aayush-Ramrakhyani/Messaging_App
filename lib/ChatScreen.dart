@@ -45,7 +45,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Timer? _typingTimer;
   int _lastMsgCount = 0;
 
-  static const _reactionEmojis = ['👍', '🔥', '😂', '😮', '💙'];
+  static const _reactionEmojis = ['👍', '🔥', '✨', '😂', '💛'];
 
   @override
   void initState() {
@@ -240,7 +240,6 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final vibe = context.vibe;
-    final sentColor = context.isDark ? vibe.darkBubble : vibe.gradientStart;
 
     return Scaffold(
       backgroundColor: vibe.scaffoldBg,
@@ -389,9 +388,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                       : const EdgeInsets.symmetric(
                                           horizontal: 14, vertical: 9),
                                   decoration: BoxDecoration(
-                                    color: isMe
-                                        ? sentColor
-                                        : vibe.receivedBubble,
+                                    gradient: isMe
+                                        ? vibe.sentBubbleGradient
+                                        : null,
+                                    color: isMe ? null : vibe.receivedBubble,
                                     borderRadius: BorderRadius.only(
                                       topLeft: const Radius.circular(18),
                                       topRight: const Radius.circular(18),
@@ -400,6 +400,16 @@ class _ChatScreenState extends State<ChatScreen> {
                                       bottomRight:
                                           Radius.circular(isMe ? 4 : 18),
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: (isMe
+                                                ? vibe.gradientEnd
+                                                : Colors.black)
+                                            .withValues(alpha: 0.08),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
                                   ),
                                   child: Column(
                                     crossAxisAlignment: isMe

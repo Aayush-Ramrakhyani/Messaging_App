@@ -28,7 +28,7 @@ class MYLoginScreen extends StatelessWidget {
   }
 }
 
-/// Minimalist blue-slate Auth Shell with 3D card flip backing both
+/// Solar Luxury / Warm Champagne Auth Shell with 3D card flip backing both
 /// [MYLoginScreen] and [MyRegistrationScreen].
 class VibeAuthShell extends StatefulWidget {
   final bool initialRegister;
@@ -170,7 +170,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
 
     return Scaffold(
       body: AuroraBackground(
-        topIntensity: 0.85,
+        topIntensity: 1.0,
         animate: true,
         child: SafeArea(
           child: SingleChildScrollView(
@@ -231,13 +231,17 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                 ),
 
                 const SizedBox(height: 12),
-                Text(
-                  _isRegisterMode ? 'Create Account' : 'Vibe',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: _isRegisterMode ? 27 : 34,
-                    fontWeight: FontWeight.w800,
-                    color: vibe.textPrimary,
-                    letterSpacing: _isRegisterMode ? -0.3 : 1.0,
+                ShaderMask(
+                  shaderCallback: (bounds) =>
+                      vibe.diagonalGradient.createShader(bounds),
+                  child: Text(
+                    _isRegisterMode ? 'Create Account' : 'Vibe',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: _isRegisterMode ? 27 : 36,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: _isRegisterMode ? -0.3 : 1.2,
+                    ),
                   ),
                 ).animate().fadeIn(delay: 120.ms).slideY(begin: 0.2),
 
@@ -245,7 +249,7 @@ class _VibeAuthShellState extends State<VibeAuthShell> {
                 Text(
                   _isRegisterMode
                       ? 'Create your profile to start messaging'
-                      : 'Private, fast messaging with your circle',
+                      : 'Private, warm messaging with your circle',
                   style: GoogleFonts.inter(
                     fontSize: 13.5,
                     color: vibe.textSecondary,

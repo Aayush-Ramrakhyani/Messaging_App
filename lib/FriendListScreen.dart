@@ -82,20 +82,21 @@ class _FriendListScreenState extends State<FriendListScreen> {
             subtitle: 'Choose a friend to chat with',
             bottom: Container(
               decoration: BoxDecoration(
-                color: vibe.elevatedBg,
+                color: Colors.white.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: vibe.border),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.24),
+                ),
               ),
               child: TextField(
                 controller: _searchController,
-                style: GoogleFonts.inter(
-                    color: vibe.textPrimary, fontSize: 13.5),
+                style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5),
                 decoration: InputDecoration(
                   hintText: 'Search friends…',
                   hintStyle:
-                      GoogleFonts.inter(color: vibe.textHint, fontSize: 13),
-                  prefixIcon: Icon(Icons.search_rounded,
-                      color: vibe.textSecondary, size: 20),
+                      GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      color: Colors.white70, size: 20),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,

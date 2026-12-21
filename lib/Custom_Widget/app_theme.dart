@@ -8,7 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 /// Adaptive theme tokens registered as a [ThemeExtension] so light/dark mode
-/// and live [VibePalette] switches animate smoothly across every screen.
+/// and live [VibePalette] gradient switches animate smoothly across every screen.
 class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
   final VibePalette palette;
   final Color gradientStart;
@@ -67,25 +67,25 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
       cardBg: isDark ? AppColors.cardDark : AppColors.cardLight,
       elevatedBg: isDark ? AppColors.elevatedDark : AppColors.elevatedLight,
       glassBg: isDark
-          ? const Color(0xFF161D29).withValues(alpha: 0.84)
-          : Colors.white.withValues(alpha: 0.88),
+          ? const Color(0xFF1B1815).withValues(alpha: 0.84)
+          : Colors.white.withValues(alpha: 0.86),
       glassBorder: isDark
-          ? Colors.white.withValues(alpha: 0.08)
-          : const Color(0xFFE3E8EB),
-      textPrimary: isDark ? const Color(0xFFF1F5F9) : AppColors.textPrimary,
+          ? spec.auroraGlow.withValues(alpha: 0.16)
+          : const Color(0xFFE5DDD2),
+      textPrimary: isDark ? const Color(0xFFF7F4EF) : AppColors.textPrimary,
       textSecondary:
-          isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary,
-      textHint: isDark ? const Color(0xFF475569) : AppColors.textHint,
+          isDark ? const Color(0xFFB2A79B) : AppColors.textSecondary,
+      textHint: isDark ? const Color(0xFF695F56) : AppColors.textHint,
       receivedBubble:
           isDark ? AppColors.receivedBubbleDark : AppColors.receivedBubble,
-      divider: isDark ? Colors.white10 : AppColors.divider,
-      border: isDark ? Colors.white12 : AppColors.border,
-      shimmerBase: isDark ? const Color(0xFF161D29) : const Color(0xFFE3E8EB),
+      divider: isDark ? const Color(0xFF28221C) : AppColors.divider,
+      border: isDark ? const Color(0xFF322B24) : AppColors.border,
+      shimmerBase: isDark ? const Color(0xFF1B1815) : const Color(0xFFE8E2D9),
       shimmerHighlight:
-          isDark ? const Color(0xFF1E2738) : const Color(0xFFF7F8FA),
+          isDark ? const Color(0xFF2A241E) : const Color(0xFFF7F4EF),
       shadowColor: isDark
-          ? Colors.black.withValues(alpha: 0.36)
-          : const Color(0xFF0F141C).withValues(alpha: 0.06),
+          ? Colors.black.withValues(alpha: 0.44)
+          : const Color(0xFF1F1A17).withValues(alpha: 0.08),
     );
   }
 
@@ -96,7 +96,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
       );
 
   LinearGradient get diagonalGradient => LinearGradient(
-        colors: [gradientStart, gradientEnd],
+        colors: [gradientStart, auroraGlow, gradientEnd],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
@@ -122,15 +122,15 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
   List<BoxShadow> get cardShadow => [
         BoxShadow(
           color: shadowColor,
-          blurRadius: 16,
-          offset: const Offset(0, 4),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
         ),
       ];
 
   List<BoxShadow> get buttonShadow => [
         BoxShadow(
-          color: gradientEnd.withValues(alpha: 0.28),
-          blurRadius: 14,
+          color: gradientStart.withValues(alpha: 0.34),
+          blurRadius: 16,
           offset: const Offset(0, 6),
         ),
       ];
@@ -217,13 +217,13 @@ extension VibeThemeContext on BuildContext {
 
   VibeThemeColors get vibe =>
       Theme.of(this).extension<VibeThemeColors>() ??
-      VibeThemeColors.from(VibePalette.cobalt, isDark: isDark);
+      VibeThemeColors.from(VibePalette.solar, isDark: isDark);
 }
 
 /// Material 3 theme definitions for light and dark modes.
 class AppTheme {
-  static ThemeData get light => lightFor(VibePalette.cobalt);
-  static ThemeData get dark => darkFor(VibePalette.cobalt);
+  static ThemeData get light => lightFor(VibePalette.solar);
+  static ThemeData get dark => darkFor(VibePalette.solar);
 
   static ThemeData lightFor(VibePalette palette) =>
       _build(palette: palette, isDark: false);
@@ -286,22 +286,21 @@ class AppTheme {
       extensions: [tokens],
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: tokens.textPrimary,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         titleTextStyle: GoogleFonts.plusJakartaSans(
           fontSize: 19,
           fontWeight: FontWeight.w700,
-          color: tokens.textPrimary,
+          color: Colors.white,
         ),
-        iconTheme: IconThemeData(color: tokens.textPrimary),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       cardTheme: CardThemeData(
         color: tokens.cardBg,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         margin: EdgeInsets.zero,
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -339,7 +338,7 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: tokens.gradientStart,
         foregroundColor: Colors.white,
-        elevation: lerpDouble(3, 2, isDark ? 1 : 0),
+        elevation: lerpDouble(4, 2, isDark ? 1 : 0),
       ),
       dividerColor: tokens.divider,
       listTileTheme: ListTileThemeData(

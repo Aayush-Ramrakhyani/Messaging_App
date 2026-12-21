@@ -44,7 +44,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightFor(VibePalette.sky),
+        theme: AppTheme.lightFor(VibePalette.bronze),
         home: StatefulBuilder(
           builder: (context, setState) => Scaffold(
             body: Column(
@@ -81,7 +81,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkFor(VibePalette.azure),
+        theme: AppTheme.darkFor(VibePalette.honey),
         home: Scaffold(
           body: Column(
             children: [
@@ -109,7 +109,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkFor(VibePalette.graphite),
+        theme: AppTheme.darkFor(VibePalette.obsidian),
         home: const Scaffold(
           body: Column(
             children: [
@@ -143,7 +143,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkFor(VibePalette.cobalt),
+        theme: AppTheme.darkFor(VibePalette.solar),
         home: Scaffold(
           body: AuroraBackground(
             animate: false,

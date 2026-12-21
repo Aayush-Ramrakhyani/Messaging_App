@@ -117,9 +117,8 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: vibe.elevatedBg,
+                        color: Colors.black.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: vibe.border),
                       ),
                       child: Row(
                         children: [
@@ -141,24 +140,26 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
                       const SizedBox(height: 10),
                       Container(
                         decoration: BoxDecoration(
-                          color: vibe.elevatedBg,
+                          color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: vibe.border),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.24),
+                          ),
                         ),
                         child: TextField(
                           controller: _searchController,
                           style: GoogleFonts.inter(
-                              color: vibe.textPrimary, fontSize: 13.5),
+                              color: Colors.white, fontSize: 13.5),
                           decoration: InputDecoration(
                             hintText: 'Search people by name or email…',
                             hintStyle: GoogleFonts.inter(
-                                color: vibe.textHint, fontSize: 13),
-                            prefixIcon: Icon(Icons.search_rounded,
-                                color: vibe.textSecondary, size: 20),
+                                color: Colors.white70, fontSize: 13),
+                            prefixIcon: const Icon(Icons.search_rounded,
+                                color: Colors.white70, size: 20),
                             suffixIcon: _query.isNotEmpty
                                 ? IconButton(
-                                    icon: Icon(Icons.close_rounded,
-                                        color: vibe.textSecondary, size: 18),
+                                    icon: const Icon(Icons.close_rounded,
+                                        color: Colors.white70, size: 18),
                                     onPressed: _searchController.clear,
                                   )
                                 : null,
@@ -435,7 +436,9 @@ class _SegmentTab extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? vibe.gradientStart : Colors.transparent,
+            color: selected
+                ? Colors.white.withValues(alpha: 0.95)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -446,7 +449,7 @@ class _SegmentTab extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : vibe.textSecondary,
+                  color: selected ? vibe.gradientStart : Colors.white,
                 ),
               ),
               if (badgeCount > 0) ...[
@@ -455,13 +458,13 @@ class _SegmentTab extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
-                    color: selected ? Colors.white : vibe.accent,
+                    color: selected ? vibe.gradientStart : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     badgeCount > 9 ? '9+' : '$badgeCount',
                     style: TextStyle(
-                      color: selected ? vibe.gradientStart : Colors.white,
+                      color: selected ? Colors.white : vibe.gradientStart,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
