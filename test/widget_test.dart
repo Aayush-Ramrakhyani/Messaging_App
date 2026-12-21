@@ -1,30 +1,187 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+// Vibe — Widget & Theme Tests
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:my_project1/main.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:my_project1/Custom_Widget/app_colors.dart';
+import 'package:my_project1/Custom_Widget/app_theme.dart';
+import 'package:my_project1/Custom_Widget/mycustombutton.dart';
+import 'package:my_project1/Custom_Widget/vibe_3d.dart';
+import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('VibeThemeColors produces distinct light and dark tokens per palette', () {
+    for (final palette in VibePalette.values) {
+      final lightVibe = VibeThemeColors.from(palette, isDark: false);
+      final darkVibe = VibeThemeColors.from(palette, isDark: true);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+      expect(lightVibe.palette, palette);
+      expect(darkVibe.palette, palette);
+      expect(lightVibe.scaffoldBg, AppColors.bgLight);
+      expect(darkVibe.scaffoldBg, AppColors.bgDark);
+      expect(lightVibe.textPrimary, isNot(equals(darkVibe.textPrimary)));
+    }
+  });
+
+  testWidgets('AppTheme registers VibeThemeColors for every VibePalette',
+      (WidgetTester tester) async {
+    for (final palette in VibePalette.values) {
+      final light = AppTheme.lightFor(palette);
+      final dark = AppTheme.darkFor(palette);
+      expect(light.extension<VibeThemeColors>()?.palette, palette);
+      expect(dark.extension<VibeThemeColors>()?.palette, palette);
+    }
     await tester.pump();
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('Vibe3DFlipCard flips between front and back widgets',
+      (WidgetTester tester) async {
+    bool flipped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightFor(VibePalette.ocean),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Column(
+              children: [
+                Vibe3DFlipCard(
+                  isFlipped: flipped,
+                  front: const Text('FRONT_FACE'),
+                  back: const Text('BACK_FACE'),
+                ),
+                ElevatedButton(
+                  onPressed: () => setState(() => flipped = !flipped),
+                  child: const Text('Flip'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('FRONT_FACE'), findsOneWidget);
+    expect(find.text('BACK_FACE'), findsNothing);
+
+    await tester.tap(find.text('Flip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FRONT_FACE'), findsNothing);
+    expect(find.text('BACK_FACE'), findsOneWidget);
+  });
+
+  testWidgets('GradientButton triggers onPressed and disables during loading',
+      (WidgetTester tester) async {
+    int taps = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkFor(VibePalette.sunset),
+        home: Scaffold(
+          body: Column(
+            children: [
+              GradientButton(
+                text: 'Send Vibe',
+                onPressed: () => taps++,
+              ),
+              const GradientButton(
+                text: 'Loading',
+                isLoading: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Send Vibe'));
+    await tester.pump();
+    expect(taps, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('VibeEmptyState and VibeAvatar render cleanly in dark mode',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkFor(VibePalette.emerald),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              VibeAvatar(
+                imageUrl: '',
+                name: 'Aayush',
+                showRing: true,
+                isOnline: true,
+              ),
+              VibeEmptyState(
+                icon: Icons.waves_rounded,
+                title: 'All caught up',
+                subtitle: 'No pending requests',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('A'), findsOneWidget);
+    expect(find.text('All caught up'), findsOneWidget);
+    expect(find.text('No pending requests'), findsOneWidget);
+  });
+
+  testWidgets('3D emblem, tilt card, swipe card, and aurora glass render cleanly',
+      (WidgetTester tester) async {
+    bool accepted = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkFor(VibePalette.electric),
+        home: Scaffold(
+          body: AuroraBackground(
+            animate: false,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Vibe3DEmblem(size: 64),
+                  const SizedBox(height: 12),
+                  const Vibe3DTiltCard(
+                    child: GlassContainer(
+                      padding: EdgeInsets.all(12),
+                      child: Text('Tilt Glass'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: 240,
+                    height: 90,
+                    child: Vibe3DSwipeCard(
+                      onAccept: () => accepted = true,
+                      onDecline: () {},
+                      child: const Card(child: Center(child: Text('Swipe Me'))),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Tilt Glass'), findsOneWidget);
+    expect(find.text('Swipe Me'), findsOneWidget);
+
+    await tester.drag(find.text('Swipe Me'), const Offset(180, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(accepted, isTrue);
   });
 }

@@ -4,14 +4,18 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:my_project1/Custom_Widget/app_colors.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/firebase_options.dart';
 import 'package:my_project1/splashscreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Global notifier — AccountScreen writes to this to toggle dark mode.
+/// Global notifiers — AccountScreen writes to these to toggle dark mode or
+/// switch the active Vibe accent palette live across the app.
 final ValueNotifier<ThemeMode> themeModeNotifier =
     ValueNotifier(ThemeMode.light);
+final ValueNotifier<VibePalette> paletteNotifier =
+    ValueNotifier(VibePalette.electric);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,11 +37,18 @@ void main() async {
     return;
   }
 
-  // Restore saved theme preference
+  // Restore saved theme mode & accent palette preference
   final prefs = await SharedPreferences.getInstance();
   final isDark = prefs.getBool('dark_mode') ?? false;
-  themeModeNotifier.value =
-      isDark ? ThemeMode.dark : ThemeMode.light;
+  themeModeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
+
+  final savedPalette = prefs.getString('vibe_palette');
+  if (savedPalette != null) {
+    paletteNotifier.value = VibePalette.values.firstWhere(
+      (p) => p.name == savedPalette,
+      orElse: () => VibePalette.electric,
+    );
+  }
 
   // Handle notification tap when app was terminated
   FirebaseMessaging.instance.getInitialMessage().then((message) {
@@ -52,16 +63,21 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeModeNotifier,
-      builder: (_, mode, __) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Vibe',
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: mode,
-        home: const SplashScreen(),
-      ),
+    return AnimatedBuilder(
+      animation: Listenable.merge([themeModeNotifier, paletteNotifier]),
+      builder: (_, __) {
+        final palette = paletteNotifier.value;
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Vibe',
+          theme: AppTheme.lightFor(palette),
+          darkTheme: AppTheme.darkFor(palette),
+          themeMode: themeModeNotifier.value,
+          themeAnimationDuration: const Duration(milliseconds: 350),
+          themeAnimationCurve: Curves.easeOutCubic,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

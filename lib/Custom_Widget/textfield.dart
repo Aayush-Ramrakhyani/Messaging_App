@@ -1,9 +1,10 @@
 // Vibe — Social & Messaging App
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+
+import 'app_theme.dart';
 
 /// Themed text field that supports password visibility toggle, prefix icons,
-/// validation, and respects dark mode via [Theme.of(context).brightness].
+/// validation, and adapts seamlessly to light/dark mode and [VibePalette].
 class AppTextField extends StatefulWidget {
   final TextEditingController controller;
   final String hintText;
@@ -35,7 +36,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final vibe = context.vibe;
 
     return TextFormField(
       controller: widget.controller,
@@ -45,32 +46,35 @@ class _AppTextFieldState extends State<AppTextField> {
       validator: widget.validator,
       maxLines: widget.isPassword ? 1 : widget.maxLines,
       style: TextStyle(
-        color: isDark ? Colors.white : AppColors.textPrimary,
+        color: vibe.textPrimary,
         fontSize: 15,
       ),
       decoration: InputDecoration(
         hintText: widget.hintText,
+        hintStyle: TextStyle(color: vibe.textHint, fontSize: 14),
         prefixIcon: widget.prefixIcon != null
             ? Icon(
                 widget.prefixIcon,
                 size: 20,
-                color: isDark ? Colors.white38 : AppColors.textSecondary,
+                color: vibe.textSecondary,
               )
             : null,
         suffixIcon: widget.isPassword
             ? IconButton(
                 icon: Icon(
-                  _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   size: 20,
-                  color: isDark ? Colors.white38 : AppColors.textSecondary,
+                  color: vibe.textSecondary,
                 ),
                 onPressed: () => setState(() => _obscure = !_obscure),
               )
             : null,
         filled: true,
         fillColor: widget.readOnly
-            ? (isDark ? AppColors.elevatedDark : AppColors.bgLight)
-            : (isDark ? AppColors.elevatedDark : Colors.white),
+            ? vibe.scaffoldBg
+            : (context.isDark ? vibe.elevatedBg : Colors.white),
       ),
     );
   }

@@ -3,10 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:my_project1/Custom_Widget/app_routes.dart';
+import 'package:my_project1/Custom_Widget/app_theme.dart';
+import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/dashboardscreen.dart';
 import 'package:my_project1/loginscreen.dart';
 
-/// Animated launch screen shown for ~2.8 s before navigating.
+/// Animated 3D launch screen shown for ~2.8 s before navigating.
 /// If a Firebase user session exists → Dashboard; otherwise → LoginScreen.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -32,9 +34,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 2000),
     );
 
-    // Intervals stagger the animations within a single 2 s controller:
-    // logo fades + bounces in (0–65 %), tagline slides up after it settles (55–100 %).
-    _scale = Tween<double>(begin: 0.3, end: 1.0).animate(
+    _scale = Tween<double>(begin: 0.45, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
         curve: const Interval(0.0, 0.65, curve: Curves.elasticOut),
@@ -87,91 +87,103 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final vibe = context.vibe;
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF1A2980),
-              Color(0xFF4A90D9),
-              Color(0xFF7B2FBE),
+              const Color(0xFF0E1736),
+              vibe.gradientStart,
+              vibe.gradientEnd,
             ],
           ),
         ),
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (_, __) => Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Logo + app name — scales up with elastic bounce
-              FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _scale,
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 110,
-                        height: 110,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Colors.white30, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.waves_rounded,
-                          size: 64,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Vibe',
-                        style: GoogleFonts.poppins(
-                          fontSize: 56,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: 6,
-                        ),
-                      ),
+        child: Stack(
+          children: [
+            // Soft ambient aurora highlight
+            Positioned(
+              top: -90,
+              right: -70,
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      vibe.auroraGlow.withValues(alpha: 0.35),
+                      Colors.transparent,
                     ],
                   ),
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // Tagline slides up after logo settles
-              SlideTransition(
-                position: _taglineSlide,
-                child: FadeTransition(
-                  opacity: _taglineFade,
-                  child: Text(
-                    'Connect  ·  Share  ·  Vibe',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      color: Colors.white60,
-                      letterSpacing: 2.5,
-                      fontWeight: FontWeight.w400,
+            ),
+            AnimatedBuilder(
+              animation: _controller,
+              builder: (_, __) => Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FadeTransition(
+                      opacity: _fade,
+                      child: ScaleTransition(
+                        scale: _scale,
+                        child: Column(
+                          children: [
+                            const Vibe3DEmblem(size: 118),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Vibe',
+                              style: GoogleFonts.outfit(
+                                fontSize: 58,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: 6,
+                                shadows: [
+                                  Shadow(
+                                    color:
+                                        vibe.auroraGlow.withValues(alpha: 0.6),
+                                    blurRadius: 20,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                    SlideTransition(
+                      position: _taglineSlide,
+                      child: FadeTransition(
+                        opacity: _taglineFade,
+                        child: Text(
+                          'Connect  ·  Share  ·  Vibe',
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            color: Colors.white70,
+                            letterSpacing: 2.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 72),
+                    FadeTransition(
+                      opacity: _taglineFade,
+                      child: const _PulseDots(),
+                    ),
+                  ],
                 ),
               ),
-
-              const SizedBox(height: 80),
-
-              // Pulsing dots appear after tagline
-              FadeTransition(
-                opacity: _taglineFade,
-                child: const _PulseDots(),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -225,7 +237,7 @@ class _PulseDotsState extends State<_PulseDots>
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: Colors.white.withValues(alpha: 0.78),
                   shape: BoxShape.circle,
                 ),
               ),

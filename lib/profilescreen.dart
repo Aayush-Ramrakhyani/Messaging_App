@@ -1,5 +1,6 @@
 // Vibe — Social & Messaging App
 import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -8,13 +9,15 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:my_project1/Custom_Widget/app_colors.dart';
+import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/mycustombutton.dart';
 import 'package:my_project1/Custom_Widget/textfield.dart';
+import 'package:my_project1/Custom_Widget/vibe_3d.dart';
+import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/dashboardscreen.dart';
 
 /// Edit profile screen — lets the user change their display name and
-/// profile picture. The avatar uses a Hero tag matching the one on the
-/// Dashboard so the transition animates smoothly.
+/// profile picture over an Aurora glassmorphic backdrop.
 // ignore: must_be_immutable
 class MyProfileScreen extends StatefulWidget {
   User? user;
@@ -70,8 +73,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     if (picked != null) setState(() => _newPic = File(picked.path));
   }
 
-  /// Uploads the new picture (if any) to Storage then updates both
-  /// name and profilepic fields in the Users document atomically.
   Future<void> _updateProfile() async {
     final newName = _usernameController.text.trim();
     if (newName.isEmpty) {
@@ -100,6 +101,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           .collection('Users')
           .doc(widget.user!.uid)
           .update({'name': newName, 'profilepic': picUrl ?? ''});
+      await widget.user?.updateDisplayName(newName);
 
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
@@ -122,8 +124,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final vibe = context.vibe;
     final heroTag = 'avatar_${widget.user!.uid}';
-    final size = MediaQuery.of(context).size;
 
     ImageProvider? avatarImage = _newPic != null
         ? FileImage(_newPic!) as ImageProvider
@@ -132,144 +134,91 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             : null);
 
     return Scaffold(
-      body: SizedBox(
-        height: size.height,
-        width: size.width,
-        child: Stack(
+      body: AuroraBackground(
+        topIntensity: 0.95,
+        child: Column(
           children: [
-            // Gradient header
-            Container(
-              height: size.height * 0.38,
-              decoration: const BoxDecoration(
-                  gradient: AppColors.primaryGradient),
+            const VibeHeader(
+              title: 'Edit Profile',
+              subtitle: 'Keep your identity up to date',
             ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: size.height * 0.65,
-              child: Container(
-                  color: Theme.of(context).scaffoldBackgroundColor),
-            ),
-
-            SafeArea(
-              child: Column(
-                children: [
-                  // AppBar row
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new,
-                              color: Colors.white),
-                          onPressed: () => Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    Dashboard(user: widget.user)),
-                            (r) => false,
-                          ),
-                        ),
-                        Text(
-                          'Edit Profile',
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Avatar
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: _pickImage,
-                    child: Stack(
-                      children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border:
-                                Border.all(color: Colors.white, width: 3),
-                            boxShadow: AppColors.cardShadow,
-                          ),
-                          child: Hero(
-                            tag: heroTag,
-                            child: CircleAvatar(
-                              radius: 50,
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: 0.2),
-                              backgroundImage: avatarImage,
-                              child: avatarImage == null
-                                  ? const Icon(Icons.person,
-                                      size: 50, color: Colors.white)
-                                  : null,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
+                child: Column(
+                  children: [
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: Stack(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
+                              gradient: vibe.diagonalGradient,
+                              boxShadow: vibe.buttonShadow,
                             ),
-                            child: const Icon(Icons.camera_alt,
-                                size: 16,
-                                color: AppColors.gradientEnd),
+                            child: Hero(
+                              tag: heroTag,
+                              child: CircleAvatar(
+                                radius: 52,
+                                backgroundColor: vibe.cardBg,
+                                backgroundImage: avatarImage,
+                                child: avatarImage == null
+                                    ? Icon(Icons.person_rounded,
+                                        size: 50, color: vibe.gradientStart)
+                                    : null,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ).animate().scale(
-                        duration: 400.ms,
-                        curve: Curves.elasticOut,
-                        begin: const Offset(0.6, 0.6),
+                          Positioned(
+                            bottom: 2,
+                            right: 2,
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                gradient: vibe.primaryGradient,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: Colors.white, width: 2),
+                              ),
+                              child: const Icon(Icons.camera_alt_rounded,
+                                  size: 16, color: Colors.white),
+                            ),
+                          ),
+                        ],
                       ),
-
-                  Text(
-                    username ?? '',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ).animate().fadeIn(delay: 150.ms),
-
-                  const SizedBox(height: 28),
-
-                  // Form card
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Container(
-                        margin:
-                            const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).brightness ==
-                                  Brightness.dark
-                              ? AppColors.cardDark
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: AppColors.cardShadow,
+                    ).animate().scale(
+                          duration: 400.ms,
+                          curve: Curves.elasticOut,
+                          begin: const Offset(0.6, 0.6),
                         ),
-                        padding:
-                            const EdgeInsets.fromLTRB(24, 28, 24, 28),
+                    const SizedBox(height: 12),
+                    Text(
+                      username ?? '',
+                      style: GoogleFonts.outfit(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: vibe.textPrimary,
+                      ),
+                    ).animate().fadeIn(delay: 120.ms),
+                    const SizedBox(height: 22),
+                    Vibe3DTiltCard(
+                      maxTilt: 0.03,
+                      borderRadius: BorderRadius.circular(26),
+                      child: GlassContainer(
+                        borderRadius: 26,
+                        padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Account Info',
-                              style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                              style: GoogleFonts.outfit(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: vibe.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -290,15 +239,14 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                               text: 'Save Changes',
                               onPressed: _isLoading ? null : _updateProfile,
                               isLoading: _isLoading,
-                              icon: Icons.check_circle_outline,
+                              icon: Icons.check_circle_outline_rounded,
                             ),
                           ],
                         ),
-                      ).animate().fadeIn(delay: 250.ms).slideY(begin: 0.1),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                ],
+                      ),
+                    ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.08),
+                  ],
+                ),
               ),
             ),
           ],

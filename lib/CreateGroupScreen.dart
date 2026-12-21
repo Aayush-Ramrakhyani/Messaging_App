@@ -2,14 +2,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:my_project1/Custom_Widget/app_colors.dart';
+import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/mycustombutton.dart';
 import 'package:my_project1/Custom_Widget/textfield.dart';
+import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 
 /// Screen for creating a new group chat.
 /// Loads the current user's accepted friends from both directions of the
-/// Friends collection, lets the user pick members, then writes one group
-/// document and returns to the caller on success.
+/// Friends collection, lets the user pick members, then writes one group document.
 class CreateGroupScreen extends StatefulWidget {
   final String myId;
   final String myName;
@@ -45,8 +45,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     super.dispose();
   }
 
-  // Queries Friends in both directions so accepted friends always appear
-  // regardless of who originally sent the request.
   Future<void> _loadFriends() async {
     try {
       final results = await Future.wait([
@@ -73,10 +71,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
       if (!mounted) return;
       setState(() {
-        _friends = userDocs
-            .where((d) => d.exists)
-            .map((d) => d.data()!)
-            .toList();
+        _friends =
+            userDocs.where((d) => d.exists).map((d) => d.data()!).toList();
         _loading = false;
       });
     } catch (_) {
@@ -130,155 +126,130 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final vibe = context.vibe;
 
     return Scaffold(
-      body: Column(
-        children: [
-          // Gradient header
-          Container(
-            width: double.infinity,
-            decoration:
-                const BoxDecoration(gradient: AppColors.primaryGradient),
-            child: SafeArea(
-              bottom: false,
+      body: AuroraBackground(
+        topIntensity: 0.5,
+        animate: false,
+        child: Column(
+          children: [
+            const VibeHeader(
+              title: 'New Group',
+              subtitle: 'Select friends to invite',
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: AppTextField(
+                controller: _nameController,
+                hintText: 'Group name',
+                prefixIcon: Icons.group_outlined,
+              ),
+            ),
+            if (_loading)
+              const Expanded(child: Center(child: CircularProgressIndicator()))
+            else if (_friends.isEmpty)
+              const Expanded(
+                child: VibeEmptyState(
+                  icon: Icons.people_outline_rounded,
+                  title: 'No friends yet',
+                  subtitle: 'Connect with friends before creating a group.',
+                ),
+              )
+            else
+              Expanded(
+                child: ListView.builder(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: _friends.length,
+                  itemBuilder: (context, index) {
+                    final f = _friends[index];
+                    final uid = f['uid'] as String? ?? '';
+                    final name = f['name'] as String? ?? '';
+                    final pic = f['profilepic'] as String? ?? '';
+                    final selected = _selectedIds.contains(uid);
+
+                    return GestureDetector(
+                      onTap: () => setState(() {
+                        selected
+                            ? _selectedIds.remove(uid)
+                            : _selectedIds.add(uid);
+                      }),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? vibe.gradientStart.withValues(alpha: 0.12)
+                              : vibe.cardBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: selected
+                                ? vibe.gradientStart
+                                : vibe.glassBorder,
+                            width: selected ? 1.6 : 1.0,
+                          ),
+                          boxShadow: vibe.cardShadow,
+                        ),
+                        child: ListTile(
+                          contentPadding:
+                              const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                          leading: VibeAvatar(
+                            imageUrl: pic,
+                            name: name,
+                            radius: 22,
+                            showRing: selected,
+                          ),
+                          title: Text(
+                            name,
+                            style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: vibe.textPrimary,
+                            ),
+                          ),
+                          trailing: selected
+                              ? Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    gradient: vibe.primaryGradient,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.check,
+                                      color: Colors.white, size: 16),
+                                )
+                              : Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                        color: vibe.textHint, width: 1.5),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            SafeArea(
+              top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 16, 16),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new,
-                          color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('New Group',
-                            style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white)),
-                        Text('Select members to add',
-                            style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color:
-                                    Colors.white.withValues(alpha: 0.75))),
-                      ],
-                    ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                child: GradientButton(
+                  text: _selectedIds.isEmpty
+                      ? 'Create Group'
+                      : 'Create Group (${_selectedIds.length + 1} members)',
+                  onPressed: _creating ? null : _createGroup,
+                  isLoading: _creating,
+                  icon: Icons.group_add_rounded,
                 ),
               ),
             ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: AppTextField(
-              controller: _nameController,
-              hintText: 'Group name',
-              prefixIcon: Icons.group_outlined,
-            ),
-          ),
-
-          if (_loading)
-            const Expanded(child: Center(child: CircularProgressIndicator()))
-          else if (_friends.isEmpty)
-            Expanded(
-              child: Center(
-                child: Text('No friends to add',
-                    style: GoogleFonts.poppins(
-                        color: AppColors.textSecondary)),
-              ),
-            )
-          else
-            Expanded(
-              child: ListView.builder(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: _friends.length,
-                itemBuilder: (context, index) {
-                  final f = _friends[index];
-                  final uid = f['uid'] as String? ?? '';
-                  final name = f['name'] as String? ?? '';
-                  final pic = f['profilepic'] as String? ?? '';
-                  final selected = _selectedIds.contains(uid);
-
-                  return GestureDetector(
-                    onTap: () => setState(() {
-                      selected
-                          ? _selectedIds.remove(uid)
-                          : _selectedIds.add(uid);
-                    }),
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.gradientStart.withValues(alpha: 0.08)
-                            : (isDark ? AppColors.cardDark : Colors.white),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected
-                              ? AppColors.gradientStart
-                              : Colors.transparent,
-                          width: 1.5,
-                        ),
-                        boxShadow: AppColors.cardShadow,
-                      ),
-                      child: ListTile(
-                        contentPadding:
-                            const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                        leading: CircleAvatar(
-                          radius: 22,
-                          backgroundImage:
-                              pic.isNotEmpty ? NetworkImage(pic) : null,
-                          child: pic.isEmpty
-                              ? Text(name.isNotEmpty
-                                  ? name[0].toUpperCase()
-                                  : '?')
-                              : null,
-                        ),
-                        title: Text(name,
-                            style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w600, fontSize: 14)),
-                        trailing: selected
-                            ? Container(
-                                width: 28,
-                                height: 28,
-                                decoration: const BoxDecoration(
-                                  gradient: AppColors.primaryGradient,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.check,
-                                    color: Colors.white, size: 16),
-                              )
-                            : Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                      color: AppColors.textHint, width: 1.5),
-                                ),
-                              ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: GradientButton(
-              text: _selectedIds.isEmpty
-                  ? 'Create Group'
-                  : 'Create Group (${_selectedIds.length + 1} members)',
-              onPressed: _creating ? null : _createGroup,
-              isLoading: _creating,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

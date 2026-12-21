@@ -1,10 +1,12 @@
 // Vibe — Social & Messaging App
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+import 'package:flutter/services.dart';
 
-/// Full-width gradient button that switches to a loading spinner while [isLoading].
-/// Gradient uses [AppColors.primaryGradient]; disabled when [onPressed] is null.
-class GradientButton extends StatelessWidget {
+import 'app_theme.dart';
+
+/// Tactile 3D-extruded gradient button that switches to a loading spinner
+/// while [isLoading] is true. Uses the active [VibeThemeColors] gradient.
+class GradientButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
@@ -21,51 +23,90 @@ class GradientButton extends StatelessWidget {
   });
 
   @override
+  State<GradientButton> createState() => _GradientButtonState();
+}
+
+class _GradientButtonState extends State<GradientButton> {
+  bool _pressed = false;
+
+  bool get _enabled => widget.onPressed != null && !widget.isLoading;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width ?? double.infinity,
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: onPressed != null
-            ? AppColors.primaryGradient
-            : const LinearGradient(colors: [Colors.grey, Colors.grey]),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: onPressed != null ? AppColors.buttonShadow : [],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : onPressed,
-          borderRadius: BorderRadius.circular(14),
-          child: Center(
-            child: isLoading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                    ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(icon, color: Colors.white, size: 18),
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        text,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
+    final vibe = context.vibe;
+
+    return GestureDetector(
+      onTapDown: _enabled
+          ? (_) {
+              HapticFeedback.lightImpact();
+              setState(() => _pressed = true);
+            }
+          : null,
+      onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
+      onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
+      onTap: _enabled ? widget.onPressed : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        width: widget.width ?? double.infinity,
+        height: 54,
+        transform: Matrix4.identity()
+          ..translateByDouble(0.0, _pressed ? 2.5 : 0.0, 0.0, 1.0)
+          ..scaleByDouble(_pressed ? 0.985 : 1.0, _pressed ? 0.985 : 1.0, 1.0, 1.0),
+        transformAlignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: _enabled || widget.isLoading
+              ? vibe.primaryGradient
+              : LinearGradient(
+                  colors: [
+                    Colors.grey.withValues(alpha: 0.5),
+                    Colors.grey.withValues(alpha: 0.4),
+                  ],
+                ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: _pressed ? 0.14 : 0.28),
+            width: 1,
           ),
+          boxShadow: (_enabled && !_pressed)
+              ? [
+                  ...vibe.buttonShadow,
+                  BoxShadow(
+                    color: vibe.gradientEnd.withValues(alpha: 0.45),
+                    offset: const Offset(0, 4),
+                    blurRadius: 0,
+                  ),
+                ]
+              : [],
+        ),
+        child: Center(
+          child: widget.isLoading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2.5,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.icon != null) ...[
+                      Icon(widget.icon, color: Colors.white, size: 19),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      widget.text,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
