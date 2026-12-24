@@ -107,27 +107,37 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
             ),
           ),
 
-          // Pinned Group Chats row (Telegram folder style)
-          InkWell(
-            onTap: () => Navigator.push(
-              context,
-              SlidePageRoute(page: GroupListScreen(user: widget.user)),
-            ),
-            child: Container(
+          // Pinned Group Chats entry card
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+            decoration: BoxDecoration(
               color: vibe.cardBg,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: vibe.gradientStart.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: vibe.glassBorder),
+              boxShadow: vibe.cardShadow,
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(
+                context,
+                SlidePageRoute(page: GroupListScreen(user: widget.user)),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: vibe.diagonalGradient,
+                        borderRadius: BorderRadius.circular(13),
+                        boxShadow: vibe.buttonShadow,
+                      ),
+                      child: const Icon(Icons.groups_rounded,
+                          color: Colors.white, size: 22),
                     ),
-                    child: Icon(Icons.groups_rounded,
-                        color: vibe.gradientStart, size: 22),
-                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -191,8 +201,8 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                 ],
               ),
             ),
+            ),
           ),
-          Divider(height: 1, color: vibe.divider),
 
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
@@ -233,7 +243,7 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                 });
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 90),
+                  padding: const EdgeInsets.only(top: 4, bottom: 96),
                   itemCount: convDocs.length,
                   itemBuilder: (context, index) {
                     final conv =
@@ -285,132 +295,135 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                             ? DateFormat('h:mm a').format(timestamp.toDate())
                             : '';
 
-                        return Column(
-                          children: [
-                            InkWell(
-                              onTap: () => Navigator.push(
-                                context,
-                                SlidePageRoute(
-                                  page: ChatScreen(
-                                    friendId: friendId,
-                                    friendName: friendName,
-                                    myId: widget.user!.uid,
-                                    myName: _loggedUsername ?? '',
-                                  ),
+                        return Container(
+                          margin: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 4.5),
+                          decoration: BoxDecoration(
+                            color: vibe.cardBg,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: unreadCount > 0
+                                  ? vibe.gradientStart.withValues(alpha: 0.35)
+                                  : vibe.glassBorder,
+                            ),
+                            boxShadow: vibe.cardShadow,
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => Navigator.push(
+                              context,
+                              SlidePageRoute(
+                                page: ChatScreen(
+                                  friendId: friendId,
+                                  friendName: friendName,
+                                  myId: widget.user!.uid,
+                                  myName: _loggedUsername ?? '',
                                 ),
                               ),
-                              child: Container(
-                                color: vibe.cardBg,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 13),
-                                child: Row(
-                                  children: [
-                                    VibeAvatar(
-                                      imageUrl: profilePic,
-                                      name: friendName,
-                                      radius: 25,
-                                      showRing: isOnline || unreadCount > 0,
-                                      isOnline: isOnline,
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  friendName,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontWeight: unreadCount > 0
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w600,
-                                                    fontSize: 15,
-                                                    color: vibe.textPrimary,
-                                                  ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12),
+                              child: Row(
+                                children: [
+                                  VibeAvatar(
+                                    imageUrl: profilePic,
+                                    name: friendName,
+                                    radius: 24,
+                                    showRing: isOnline || unreadCount > 0,
+                                    isOnline: isOnline,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                friendName,
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                                style: GoogleFonts.inter(
+                                                  fontWeight: unreadCount > 0
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w600,
+                                                  fontSize: 15,
+                                                  color: vibe.textPrimary,
                                                 ),
                                               ),
-                                              Text(
-                                                time,
+                                            ),
+                                            Text(
+                                              time,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 11.5,
+                                                fontWeight: unreadCount > 0
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w400,
+                                                color: unreadCount > 0
+                                                    ? vibe.gradientStart
+                                                    : vibe.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                latestMessage,
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
                                                 style: GoogleFonts.inter(
-                                                  fontSize: 11.5,
+                                                  fontSize: 13,
                                                   fontWeight: unreadCount > 0
                                                       ? FontWeight.w600
                                                       : FontWeight.w400,
                                                   color: unreadCount > 0
-                                                      ? vibe.gradientStart
+                                                      ? vibe.textPrimary
                                                       : vibe.textSecondary,
                                                 ),
                                               ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              Expanded(
+                                            ),
+                                            if (unreadCount > 0) ...[
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  gradient:
+                                                      vibe.primaryGradient,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
                                                 child: Text(
-                                                  latestMessage,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 13,
-                                                    fontWeight: unreadCount > 0
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w400,
-                                                    color: unreadCount > 0
-                                                        ? vibe.textPrimary
-                                                        : vibe.textSecondary,
+                                                  unreadCount > 99
+                                                      ? '99+'
+                                                      : '$unreadCount',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
                                               ),
-                                              if (unreadCount > 0) ...[
-                                                const SizedBox(width: 8),
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: 7,
-                                                      vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    gradient:
-                                                        vibe.primaryGradient,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            12),
-                                                  ),
-                                                  child: Text(
-                                                    unreadCount > 99
-                                                        ? '99+'
-                                                        : '$unreadCount',
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
                                             ],
-                                          ),
-                                        ],
-                                      ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
-                            Divider(
-                              height: 1,
-                              indent: 78,
-                              color: vibe.divider,
-                            ),
-                          ],
+                          ),
                         )
                             .animate(
                                 delay: Duration(

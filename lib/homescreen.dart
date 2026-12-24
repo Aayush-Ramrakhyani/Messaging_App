@@ -677,7 +677,7 @@ class _PostCardState extends State<_PostCard>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       child: Vibe3DTiltCard(
         maxTilt: 0.028,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         child: Vibe3DFlipCard(
           isFlipped: _isFlipped,
           front: _buildFrontCard(context),
@@ -694,7 +694,7 @@ class _PostCardState extends State<_PostCard>
     return Container(
       decoration: BoxDecoration(
         color: vibe.cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: vibe.glassBorder, width: 1),
         boxShadow: vibe.cardShadow,
       ),
@@ -866,18 +866,26 @@ class _PostCardState extends State<_PostCard>
 
           if (widget.caption.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
               child: Text(
                 widget.caption,
                 style: GoogleFonts.inter(
                   fontSize: 13.5,
+                  height: 1.38,
                   color: vibe.textPrimary,
                 ),
               ),
             ),
 
+          Divider(
+            height: 1,
+            indent: 14,
+            endIndent: 14,
+            color: vibe.divider.withValues(alpha: 0.7),
+          ),
+
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 14, 10),
+            padding: const EdgeInsets.fromLTRB(6, 2, 10, 8),
             child: Row(
               children: [
                 ScaleTransition(
@@ -985,7 +993,7 @@ class _PostCardState extends State<_PostCard>
       height: widget.postImages.isNotEmpty ? 408 : 190,
       decoration: BoxDecoration(
         color: vibe.cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: vibe.gradientStart.withValues(alpha: 0.35),
           width: 1.2,

@@ -129,7 +129,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 90),
+                  padding: const EdgeInsets.only(top: 10, bottom: 96),
                   itemCount: groups.length,
                   itemBuilder: (context, index) {
                     final data = groups[index].data() as Map<String, dynamic>;
@@ -152,155 +152,162 @@ class _GroupListScreenState extends State<GroupListScreen> {
                         ? DateFormat('h:mm a').format(lastTime.toDate())
                         : '';
 
-                    return Column(
-                      children: [
-                        InkWell(
-                          onTap: () => Navigator.push(
-                            context,
-                            SlidePageRoute(
-                              page: GroupChatScreen(
-                                groupId: groupId,
-                                groupName: groupName,
-                                myId: widget.user!.uid,
-                                myName: _myName,
-                                myPic: _myPic,
-                              ),
-                            ),
-                          ),
-                          child: Container(
-                            color: vibe.cardBg,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 13),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    gradient: vibe.diagonalGradient,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      groupName.isNotEmpty
-                                          ? groupName[0].toUpperCase()
-                                          : 'G',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: Colors.white,
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              groupName,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.inter(
-                                                fontWeight: unreadCount > 0
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w600,
-                                                fontSize: 15,
-                                                color: vibe.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            timeStr,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 11.5,
-                                              color: unreadCount > 0
-                                                  ? vibe.gradientStart
-                                                  : vibe.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              lastSender.isNotEmpty
-                                                  ? '$lastSender: $lastMessage'
-                                                  : lastMessage,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.inter(
-                                                fontSize: 13,
-                                                fontWeight: unreadCount > 0
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w400,
-                                                color: unreadCount > 0
-                                                    ? vibe.textPrimary
-                                                    : vibe.textSecondary,
-                                              ),
-                                            ),
-                                          ),
-                                          if (isMuted) ...[
-                                            const SizedBox(width: 6),
-                                            Icon(
-                                              Icons.notifications_off_outlined,
-                                              size: 14,
-                                              color: vibe.textHint,
-                                            ),
-                                          ],
-                                          if (unreadCount > 0) ...[
-                                            const SizedBox(width: 8),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 7,
-                                                      vertical: 2),
-                                              decoration: BoxDecoration(
-                                                gradient: vibe.primaryGradient,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: Text(
-                                                unreadCount > 99
-                                                    ? '99+'
-                                                    : '$unreadCount',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ),
-                                          ] else ...[
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              '$memberCount',
-                                              style: GoogleFonts.inter(
-                                                fontSize: 11,
-                                                color: vibe.textHint,
-                                              ),
-                                            ),
-                                            Icon(Icons.person_outline_rounded,
-                                                size: 13, color: vibe.textHint),
-                                          ],
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                    return Container(
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 4.5),
+                      decoration: BoxDecoration(
+                        color: vibe.cardBg,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: unreadCount > 0
+                              ? vibe.gradientStart.withValues(alpha: 0.35)
+                              : vibe.glassBorder,
+                        ),
+                        boxShadow: vibe.cardShadow,
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => Navigator.push(
+                          context,
+                          SlidePageRoute(
+                            page: GroupChatScreen(
+                              groupId: groupId,
+                              groupName: groupName,
+                              myId: widget.user!.uid,
+                              myName: _myName,
+                              myPic: _myPic,
                             ),
                           ),
                         ),
-                        Divider(height: 1, indent: 78, color: vibe.divider),
-                      ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  gradient: vibe.diagonalGradient,
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: vibe.buttonShadow,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    groupName.isNotEmpty
+                                        ? groupName[0].toUpperCase()
+                                        : 'G',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            groupName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                              fontWeight: unreadCount > 0
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
+                                              fontSize: 15,
+                                              color: vibe.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          timeStr,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 11.5,
+                                            color: unreadCount > 0
+                                                ? vibe.gradientStart
+                                                : vibe.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            lastSender.isNotEmpty
+                                                ? '$lastSender: $lastMessage'
+                                                : lastMessage,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 13,
+                                              fontWeight: unreadCount > 0
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              color: unreadCount > 0
+                                                  ? vibe.textPrimary
+                                                  : vibe.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                        if (isMuted) ...[
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.notifications_off_outlined,
+                                            size: 14,
+                                            color: vibe.textHint,
+                                          ),
+                                        ],
+                                        if (unreadCount > 0) ...[
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 7, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              gradient: vibe.primaryGradient,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Text(
+                                              unreadCount > 99
+                                                  ? '99+'
+                                                  : '$unreadCount',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ] else ...[
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '$memberCount',
+                                            style: GoogleFonts.inter(
+                                              fontSize: 11,
+                                              color: vibe.textHint,
+                                            ),
+                                          ),
+                                          Icon(Icons.person_outline_rounded,
+                                              size: 13, color: vibe.textHint),
+                                        ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     )
                         .animate(
                             delay: Duration(

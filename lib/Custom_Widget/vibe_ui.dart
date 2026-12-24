@@ -157,6 +157,7 @@ class GlassContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final vibe = context.vibe;
     final radius = BorderRadius.circular(borderRadius);
+    final isDark = context.isDark;
 
     return Container(
       margin: margin,
@@ -172,6 +173,16 @@ class GlassContainer extends StatelessWidget {
             padding: padding,
             decoration: BoxDecoration(
               color: color ?? vibe.glassBg,
+              gradient: color == null
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: isDark ? 0.06 : 0.42),
+                        Colors.transparent,
+                      ],
+                    )
+                  : null,
               borderRadius: radius,
               border: Border.all(color: vibe.glassBorder, width: 1.0),
             ),
@@ -207,84 +218,116 @@ class VibeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vibe = context.vibe;
+    const headerRadius = BorderRadius.vertical(bottom: Radius.circular(26));
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: vibe.diagonalGradient,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(24),
+        borderRadius: headerRadius,
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.white.withValues(alpha: 0.22),
+            width: 0.8,
+          ),
         ),
         boxShadow: [
           BoxShadow(
             color: vibe.gradientEnd.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            showBack ? 6 : 20,
-            8,
-            14,
-            bottom != null ? 14 : 15,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (showBack)
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white, size: 20),
-                      onPressed: onBack ?? () => Navigator.pop(context),
-                    ),
-                  if (leading != null) ...[
-                    leading!,
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        if (subtitle != null && subtitle!.isNotEmpty)
-                          Text(
-                            subtitle!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.86),
-                            ),
-                          ),
+      child: ClipRRect(
+        borderRadius: headerRadius,
+        child: Stack(
+          children: [
+            Positioned(
+              top: -42,
+              right: -28,
+              child: IgnorePointer(
+                child: Container(
+                  width: 165,
+                  height: 165,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Colors.white.withValues(alpha: 0.20),
+                        Colors.white.withValues(alpha: 0.0),
                       ],
                     ),
                   ),
-                  if (actions != null) ...actions!,
-                ],
+                ),
               ),
-              if (bottom != null) ...[
-                const SizedBox(height: 12),
-                bottom!,
-              ],
-            ],
-          ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  showBack ? 6 : 20,
+                  8,
+                  14,
+                  bottom != null ? 14 : 16,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (showBack)
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white, size: 20),
+                            onPressed: onBack ?? () => Navigator.pop(context),
+                          ),
+                        if (leading != null) ...[
+                          leading!,
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 21.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  letterSpacing: -0.35,
+                                ),
+                              ),
+                              if (subtitle != null && subtitle!.isNotEmpty)
+                                Text(
+                                  subtitle!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color:
+                                        Colors.white.withValues(alpha: 0.88),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (actions != null) ...actions!,
+                      ],
+                    ),
+                    if (bottom != null) ...[
+                      const SizedBox(height: 12),
+                      bottom!,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -420,15 +463,37 @@ class VibeEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                gradient: vibe.diagonalGradient,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: vibe.buttonShadow,
-              ),
-              child: Icon(icon, color: Colors.white, size: 36),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        vibe.auroraGlow.withValues(alpha: 0.22),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    gradient: vibe.diagonalGradient,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.26),
+                      width: 1,
+                    ),
+                    boxShadow: vibe.buttonShadow,
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 36),
+                ),
+              ],
             ),
             const SizedBox(height: 18),
             Text(
@@ -751,8 +816,8 @@ class FeedFilterBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: vibe.cardBg,
-          borderRadius: BorderRadius.circular(16),
+          color: vibe.elevatedBg,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: vibe.glassBorder),
           boxShadow: vibe.cardShadow,
         ),
@@ -809,8 +874,9 @@ class _FilterPill extends StatelessWidget {
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
         decoration: BoxDecoration(
-          gradient: selected ? vibe.primaryGradient : null,
-          borderRadius: BorderRadius.circular(12),
+          gradient: selected ? vibe.diagonalGradient : null,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: selected ? vibe.buttonShadow : [],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

@@ -70,7 +70,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
           ? const Color(0xFF1B1815).withValues(alpha: 0.84)
           : Colors.white.withValues(alpha: 0.86),
       glassBorder: isDark
-          ? spec.auroraGlow.withValues(alpha: 0.16)
+          ? spec.auroraGlow.withValues(alpha: 0.22)
           : const Color(0xFFE5DDD2),
       textPrimary: isDark ? const Color(0xFFF7F4EF) : AppColors.textPrimary,
       textSecondary:
@@ -97,6 +97,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
 
   LinearGradient get diagonalGradient => LinearGradient(
         colors: [gradientStart, auroraGlow, gradientEnd],
+        stops: const [0.0, 0.48, 1.0],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
@@ -115,6 +116,7 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
 
   LinearGradient get headerGradient => LinearGradient(
         colors: [gradientStart, auroraGlow, gradientEnd],
+        stops: const [0.0, 0.48, 1.0],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
@@ -122,16 +124,21 @@ class VibeThemeColors extends ThemeExtension<VibeThemeColors> {
   List<BoxShadow> get cardShadow => [
         BoxShadow(
           color: shadowColor,
-          blurRadius: 18,
-          offset: const Offset(0, 6),
+          blurRadius: 22,
+          offset: const Offset(0, 8),
         ),
       ];
 
   List<BoxShadow> get buttonShadow => [
         BoxShadow(
           color: gradientStart.withValues(alpha: 0.34),
-          blurRadius: 16,
-          offset: const Offset(0, 6),
+          blurRadius: 18,
+          offset: const Offset(0, 7),
+        ),
+        BoxShadow(
+          color: gradientEnd.withValues(alpha: 0.16),
+          blurRadius: 6,
+          offset: const Offset(0, 2),
         ),
       ];
 
@@ -343,6 +350,50 @@ class AppTheme {
       dividerColor: tokens.divider,
       listTileTheme: ListTileThemeData(
         iconColor: tokens.gradientStart,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: tokens.cardBg,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: tokens.glassBorder),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: tokens.cardBg,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: tokens.glassBorder),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isDark ? tokens.elevatedBg : const Color(0xFF2B2622),
+        contentTextStyle: GoogleFonts.inter(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: tokens.accent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return tokens.textHint;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return tokens.gradientStart;
+          return tokens.elevatedBg;
+        }),
+        trackOutlineColor: WidgetStateProperty.all(tokens.border),
       ),
     );
   }

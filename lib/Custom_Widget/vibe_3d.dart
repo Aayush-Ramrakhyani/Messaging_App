@@ -63,16 +63,16 @@ class _Vibe3DEmblemState extends State<Vibe3DEmblem>
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Subtle cool sky halo
+                // Subtle warm amber-gold halo
                 Container(
-                  width: s * 1.05,
-                  height: s * 1.05,
+                  width: s * 1.08,
+                  height: s * 1.08,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        vibe.auroraGlow.withValues(alpha: 0.34),
-                        vibe.gradientStart.withValues(alpha: 0.14),
+                        vibe.auroraGlow.withValues(alpha: 0.38),
+                        vibe.gradientStart.withValues(alpha: 0.16),
                         Colors.transparent,
                       ],
                     ),

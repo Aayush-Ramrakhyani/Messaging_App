@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
 
-/// Tactile 3D-extruded primary action button using the active Signal/Telegram/iOS
-/// blue or slate palette without loud neon gradients.
+/// Tactile 3D-extruded primary action button using the active Solar Luxury
+/// gradient palette (Solar Gold, Royal Bronze, Desert Honey, Obsidian Gold).
 class GradientButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -57,23 +57,23 @@ class _GradientButtonState extends State<GradientButton> {
         transformAlignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: _enabled || widget.isLoading
-              ? vibe.primaryGradient
+              ? vibe.diagonalGradient
               : LinearGradient(
                   colors: [
                     vibe.textHint.withValues(alpha: 0.45),
                     vibe.textHint.withValues(alpha: 0.35),
                   ],
                 ),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: Colors.white.withValues(alpha: _pressed ? 0.12 : 0.22),
+            color: Colors.white.withValues(alpha: _pressed ? 0.14 : 0.28),
             width: 1,
           ),
           boxShadow: (_enabled && !_pressed)
               ? [
                   ...vibe.buttonShadow,
                   BoxShadow(
-                    color: vibe.gradientEnd.withValues(alpha: 0.42),
+                    color: vibe.gradientEnd.withValues(alpha: 0.48),
                     offset: const Offset(0, 3),
                     blurRadius: 0,
                   ),

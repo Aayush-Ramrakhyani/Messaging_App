@@ -128,15 +128,18 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                     actions: [
                       if (uid != null) ...[
                         Container(
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(13),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.28),
+                              color: Colors.white.withValues(alpha: 0.3),
                             ),
                           ),
                           child: IconButton(
                             tooltip: 'Saved Posts',
+                            padding: EdgeInsets.zero,
                             icon: const Icon(
                                 Icons.bookmarks_outlined,
                                 color: Colors.white,
@@ -158,19 +161,22 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                         clipBehavior: Clip.none,
                         children: [
                           Container(
+                            width: 42,
+                            height: 42,
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(13),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.28),
+                                color: Colors.white.withValues(alpha: 0.3),
                               ),
                             ),
                             child: IconButton(
                               tooltip: 'Messages',
+                              padding: EdgeInsets.zero,
                               icon: const Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   color: Colors.white,
-                                  size: 21),
+                                  size: 20),
                               onPressed: () => Navigator.push(
                                 context,
                                 SlidePageRoute(
@@ -260,10 +266,10 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
               final pendingCount = reqSnap.data?.docs.length ?? 0;
 
               return GlassContainer(
-                borderRadius: 26,
-                blur: 18,
+                borderRadius: 28,
+                blur: 22,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: List.generate(_navItems.length, (i) {
@@ -279,10 +285,16 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                           duration: const Duration(milliseconds: 240),
                           curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 8),
+                              horizontal: 8, vertical: 9),
                           decoration: BoxDecoration(
                             gradient: isActive ? vibe.diagonalGradient : null,
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(20),
+                            border: isActive
+                                ? Border.all(
+                                    color: Colors.white.withValues(alpha: 0.26),
+                                    width: 0.8,
+                                  )
+                                : null,
                             boxShadow: isActive ? vibe.buttonShadow : [],
                           ),
                           child: Row(

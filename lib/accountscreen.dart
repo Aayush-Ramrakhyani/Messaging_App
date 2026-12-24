@@ -18,8 +18,8 @@ import 'package:my_project1/profilescreen.dart';
 import 'package:my_project1/saved_posts_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Settings screen — 3D profile hero card, live Signal/Telegram/iOS/Slate
-/// palette selector, dark mode toggle, account links, and logout.
+/// Settings screen — 3D profile hero card, live Solar Luxury gradient
+/// palette selector, dark mode toggle, account links, and safety/privacy hub.
 // ignore: must_be_immutable
 class AccountScreen extends StatefulWidget {
   User? user;
@@ -315,13 +315,15 @@ class _AccountScreenState extends State<AccountScreen> {
                                   end: Alignment.bottomRight,
                                   colors: [
                                     vibe.cardBg,
-                                    vibe.gradientStart.withValues(alpha: 0.1),
-                                    vibe.gradientEnd.withValues(alpha: 0.14),
+                                    vibe.gradientStart.withValues(alpha: 0.10),
+                                    vibe.gradientEnd.withValues(alpha: 0.16),
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(22),
                                 border: Border.all(
-                                    color: vibe.glassBorder, width: 1.1),
+                                    color: vibe.gradientStart
+                                        .withValues(alpha: 0.24),
+                                    width: 1.1),
                                 boxShadow: vibe.cardShadow,
                               ),
                               child: Row(
@@ -365,16 +367,25 @@ class _AccountScreenState extends State<AccountScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 12, vertical: 7),
                                     decoration: BoxDecoration(
-                                      gradient: vibe.primaryGradient,
-                                      borderRadius: BorderRadius.circular(11),
+                                      gradient: vibe.diagonalGradient,
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: vibe.buttonShadow,
                                     ),
-                                    child: Text(
-                                      'Edit',
-                                      style: GoogleFonts.inter(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.edit_rounded,
+                                            color: Colors.white, size: 13),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Edit',
+                                          style: GoogleFonts.inter(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -435,7 +446,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      _isDark ? 'Deep slate dark' : 'Crisp neutral light',
+                      _isDark
+                          ? 'Obsidian gold dark'
+                          : 'Warm champagne light',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: vibe.textSecondary,
@@ -443,13 +456,14 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     trailing: Switch(
                       value: _isDark,
-                      activeThumbColor: vibe.gradientStart,
+                      activeThumbColor: Colors.white,
+                      activeTrackColor: vibe.gradientStart,
                       onChanged: _toggleDarkMode,
                     ),
                   ),
                 ),
 
-                // Chat-style palette selector (Cobalt, Sky, Azure, Slate)
+                // Solar Luxury gradient palette selector (Solar, Bronze, Honey, Obsidian)
                 Container(
                   margin:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -476,7 +490,32 @@ class _AccountScreenState extends State<AccountScreen> {
                               color: vibe.textPrimary,
                             ),
                           ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: vibe.gradientStart.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              AppColors.specOf(_selectedPalette).name,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: vibe.gradientStart,
+                              ),
+                            ),
+                          ),
                         ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        AppColors.specOf(_selectedPalette).subtitle,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: vibe.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -486,60 +525,66 @@ class _AccountScreenState extends State<AccountScreen> {
                           return Expanded(
                             child: GestureDetector(
                               onTap: () => _selectPalette(palette),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 10, horizontal: 4),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      spec.gradientStart,
-                                      spec.gradientEnd,
+                              child: AnimatedScale(
+                                scale: isSelected ? 1.03 : 0.96,
+                                duration: const Duration(milliseconds: 200),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 11, horizontal: 4),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        spec.gradientStart,
+                                        spec.auroraGlow,
+                                        spec.gradientEnd,
+                                      ],
+                                      stops: const [0.0, 0.48, 1.0],
+                                    ),
+                                    borderRadius: BorderRadius.circular(15),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.16),
+                                      width: isSelected ? 2.2 : 0.8,
+                                    ),
+                                    boxShadow: isSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: spec.gradientEnd
+                                                  .withValues(alpha: 0.38),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 5),
+                                            ),
+                                          ]
+                                        : [],
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        isSelected
+                                            ? Icons.check_circle_rounded
+                                            : Icons.auto_awesome_rounded,
+                                        color: Colors.white,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        spec.name.split(' ').first,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    width: 2.2,
-                                  ),
-                                  boxShadow: isSelected
-                                      ? [
-                                          BoxShadow(
-                                            color: spec.gradientEnd
-                                                .withValues(alpha: 0.35),
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ]
-                                      : [],
-                                ),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      isSelected
-                                          ? Icons.check_circle_rounded
-                                          : Icons.auto_awesome_rounded,
-                                      color: Colors.white,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      spec.name.split(' ').first,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        color: Colors.white,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ),
                             ),
