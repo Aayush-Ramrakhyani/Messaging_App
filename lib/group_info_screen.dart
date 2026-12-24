@@ -7,6 +7,7 @@ import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/services/vibe_service.dart';
+import 'package:my_project1/shared_media_screen.dart';
 import 'package:my_project1/user_profile_screen.dart';
 
 /// Group Info & Admin controls screen:
@@ -408,6 +409,47 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                           widget.groupId,
                           widget.myId,
                           isMuted,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Shared Media & Links shortcut
+                    Container(
+                      decoration: BoxDecoration(
+                        color: vibe.cardBg,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: vibe.glassBorder),
+                        boxShadow: vibe.cardShadow,
+                      ),
+                      child: ListTile(
+                        leading: Icon(Icons.photo_library_outlined,
+                            color: vibe.gradientStart),
+                        title: Text(
+                          'Shared Media & Links',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: vibe.textPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'View all photos and URLs in this group',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: vibe.textSecondary,
+                          ),
+                        ),
+                        trailing: Icon(Icons.chevron_right_rounded,
+                            color: vibe.textSecondary),
+                        onTap: () => Navigator.push(
+                          context,
+                          SlidePageRoute(
+                            page: SharedMediaScreen.group(
+                              title: groupName,
+                              groupId: widget.groupId,
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -14,6 +14,7 @@ import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/group_info_screen.dart';
 import 'package:my_project1/services/vibe_service.dart';
+import 'package:my_project1/shared_media_screen.dart';
 
 /// Group chat screen with sequential message grouping, read receipts,
 /// swipe-to-reply, edit, unsend, reactions, and zoomable photo previews.
@@ -39,10 +40,13 @@ class GroupChatScreen extends StatefulWidget {
 
 class _GroupChatScreenState extends State<GroupChatScreen> {
   final _controller = TextEditingController();
+  final _searchController = TextEditingController();
   final _firestore = FirebaseFirestore.instance;
   final _scrollController = ScrollController();
   final _picker = ImagePicker();
   bool _isSending = false;
+  bool _showSearch = false;
+  String _searchQuery = '';
   List<String> _memberIds = [];
   final Set<String> _markedReadIds = {};
   ChatReplyTarget? _replyTarget;
@@ -50,6 +54,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   void initState() {
     super.initState();
+    _searchController.addListener(() {
+      setState(() => _searchQuery = _searchController.text.trim());
+    });
     _loadGroupAndResetUnread();
   }
 
@@ -74,6 +81,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -290,6 +298,35 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                     ),
                     actions: [
                       IconButton(
+                        tooltip: 'Search chat',
+                        icon: Icon(
+                          _showSearch
+                              ? Icons.search_off_rounded
+                              : Icons.search_rounded,
+                          color: Colors.white,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _showSearch = !_showSearch;
+                            if (!_showSearch) _searchController.clear();
+                          });
+                        },
+                      ),
+                      IconButton(
+                        tooltip: 'Shared Media',
+                        icon: const Icon(Icons.photo_library_outlined,
+                            color: Colors.white),
+                        onPressed: () => Navigator.push(
+                          context,
+                          SlidePageRoute(
+                            page: SharedMediaScreen.group(
+                              title: liveName,
+                              groupId: widget.groupId,
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
                         tooltip: 'Group Info',
                         icon: const Icon(Icons.info_outline_rounded,
                             color: Colors.white),
@@ -400,21 +437,55 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   });
                 }
 
-                String previousDate = '';
-                return ListView.builder(
-                  controller: _scrollController,
-                  reverse: true,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final msg = messages[index];
-                    final doc = docs[index];
-                    final isMe = msg['senderId'] == widget.myId;
-                    final isDeleted = msg['isDeleted'] == true;
-                    final isEdited = msg['isEdited'] == true;
-                    final isFirst = _isFirstInGroup(messages, index);
-                    final isLast = _isLastInGroup(messages, index);
+                final visibleDocs = _searchQuery.isEmpty
+                    ? docs
+                    : docs.where((d) {
+                        final m = d.data() as Map<String, dynamic>;
+                        if (m['isDeleted'] == true) return false;
+                        final txt =
+                            (m['text'] as String? ?? '').toLowerCase();
+                        return txt.contains(_searchQuery.toLowerCase());
+                      }).toList();
+                final visibleMessages = visibleDocs
+                    .map((d) => d.data() as Map<String, dynamic>)
+                    .toList();
+
+                return Column(
+                  children: [
+                    if (_showSearch)
+                      ChatSearchBar(
+                        controller: _searchController,
+                        matchCount: visibleDocs.length,
+                        onClose: () {
+                          _searchController.clear();
+                          setState(() => _showSearch = false);
+                        },
+                      ),
+                    Expanded(
+                      child: visibleDocs.isEmpty
+                          ? const VibeEmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'No matching messages',
+                              subtitle: 'Try a different keyword.',
+                            )
+                          : Builder(builder: (_) {
+                              String previousDate = '';
+                              return ListView.builder(
+                                controller: _scrollController,
+                                reverse: true,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                itemCount: visibleMessages.length,
+                                itemBuilder: (context, index) {
+                                  final msg = visibleMessages[index];
+                                  final doc = visibleDocs[index];
+                                  final isMe = msg['senderId'] == widget.myId;
+                                  final isDeleted = msg['isDeleted'] == true;
+                                  final isEdited = msg['isEdited'] == true;
+                                  final isFirst =
+                                      _isFirstInGroup(visibleMessages, index);
+                                  final isLast =
+                                      _isLastInGroup(visibleMessages, index);
                     final senderName = msg['senderName'] as String? ?? '';
                     final senderPic = msg['senderPic'] as String? ?? '';
                     final type = msg['type'] as String? ?? 'text';
@@ -663,8 +734,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                                   ),
                                                 )
                                               else
-                                                Text(
-                                                  text,
+                                                HighlightedMessageText(
+                                                  text: text,
+                                                  query: _searchQuery,
+                                                  isSentBubble: isMe,
                                                   style: GoogleFonts.inter(
                                                     fontSize: 14.5,
                                                     height: 1.35,
@@ -762,6 +835,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                         .fadeIn(duration: 160.ms);
                   },
                 );
+              }),
+            ),
+          ],
+        );
               },
             ),
           ),

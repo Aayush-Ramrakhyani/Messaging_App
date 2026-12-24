@@ -242,4 +242,41 @@ void main() {
     await tester.pump();
     expect(cancelled, isTrue);
   });
+
+  testWidgets('ChatSearchBar and HighlightedMessageText filter and highlight',
+      (WidgetTester tester) async {
+    final searchCtrl = TextEditingController(text: 'lunch');
+    bool closed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkFor(VibePalette.solar),
+        home: Scaffold(
+          body: Column(
+            children: [
+              ChatSearchBar(
+                controller: searchCtrl,
+                matchCount: 3,
+                onClose: () => closed = true,
+              ),
+              const HighlightedMessageText(
+                text: 'Want to grab lunch today?',
+                query: 'lunch',
+                style: TextStyle(fontSize: 14),
+                isSentBubble: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('3'), findsOneWidget);
+    expect(find.byType(RichText), findsWidgets);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    expect(closed, isTrue);
+    searchCtrl.dispose();
+  });
 }

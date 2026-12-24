@@ -491,3 +491,144 @@ Future<void> _showEditMessageDialog(
     onSave(result);
   }
 }
+
+/// Collapsible inline search bar for filtering messages inside a chat thread.
+class ChatSearchBar extends StatelessWidget {
+  final TextEditingController controller;
+  final int matchCount;
+  final VoidCallback onClose;
+
+  const ChatSearchBar({
+    super.key,
+    required this.controller,
+    required this.matchCount,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vibe = context.vibe;
+    final hasQuery = controller.text.trim().isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: vibe.cardBg,
+        border: Border(bottom: BorderSide(color: vibe.divider)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: vibe.elevatedBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: vibe.border),
+              ),
+              child: TextField(
+                controller: controller,
+                autofocus: true,
+                style: GoogleFonts.inter(fontSize: 13.5, color: vibe.textPrimary),
+                decoration: InputDecoration(
+                  hintText: 'Search in conversation…',
+                  hintStyle:
+                      GoogleFonts.inter(fontSize: 13, color: vibe.textHint),
+                  prefixIcon: Icon(Icons.search_rounded,
+                      size: 19, color: vibe.textSecondary),
+                  suffixIcon: hasQuery
+                      ? IconButton(
+                          icon: Icon(Icons.clear_rounded,
+                              size: 17, color: vibe.textSecondary),
+                          onPressed: controller.clear,
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                ),
+              ),
+            ),
+          ),
+          if (hasQuery) ...[
+            const SizedBox(width: 8),
+            Text(
+              '$matchCount',
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: vibe.gradientStart,
+              ),
+            ),
+          ],
+          IconButton(
+            tooltip: 'Close search',
+            icon: Icon(Icons.close_rounded, color: vibe.textSecondary),
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Renders chat text while highlighting matching [query] substrings cleanly.
+class HighlightedMessageText extends StatelessWidget {
+  final String text;
+  final String query;
+  final TextStyle style;
+  final bool isSentBubble;
+
+  const HighlightedMessageText({
+    super.key,
+    required this.text,
+    required this.query,
+    required this.style,
+    required this.isSentBubble,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final q = query.trim();
+    if (q.isEmpty) {
+      return Text(text, style: style);
+    }
+
+    final lower = text.toLowerCase();
+    final lowerQ = q.toLowerCase();
+    final spans = <TextSpan>[];
+    int start = 0;
+
+    while (true) {
+      final idx = lower.indexOf(lowerQ, start);
+      if (idx < 0) {
+        if (start < text.length) {
+          spans.add(TextSpan(text: text.substring(start)));
+        }
+        break;
+      }
+      if (idx > start) {
+        spans.add(TextSpan(text: text.substring(start, idx)));
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(idx, idx + q.length),
+          style: style.copyWith(
+            fontWeight: FontWeight.w700,
+            backgroundColor: isSentBubble
+                ? Colors.white.withValues(alpha: 0.28)
+                : context.vibe.accent.withValues(alpha: 0.35),
+          ),
+        ),
+      );
+      start = idx + q.length;
+    }
+
+    return RichText(
+      text: TextSpan(style: style, children: spans),
+    );
+  }
+}

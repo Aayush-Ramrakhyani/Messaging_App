@@ -14,6 +14,7 @@ import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/services/vibe_service.dart';
+import 'package:my_project1/shared_media_screen.dart';
 
 /// Real-time 1-to-1 chat screen modeled on Signal / Telegram / iMessage.
 /// Features: live friend online/last-seen header, real read receipts,
@@ -38,12 +39,15 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
 
   bool _isSending = false;
   bool _sendReadReceipts = true;
+  bool _showSearch = false;
+  String _searchQuery = '';
   Timer? _typingTimer;
   int _lastMsgCount = 0;
   final Set<String> _markedReadIds = {};
@@ -53,6 +57,9 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _controller.addListener(_onTextChanged);
+    _searchController.addListener(() {
+      setState(() => _searchQuery = _searchController.text.trim());
+    });
     _initReadState();
   }
 
@@ -79,6 +86,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
+    _searchController.dispose();
     _scrollController.dispose();
     _typingTimer?.cancel();
     _firestore
@@ -247,6 +255,36 @@ class _ChatScreenState extends State<ChatScreen> {
                   radius: 19,
                   isOnline: isOnline,
                 ),
+                actions: [
+                  IconButton(
+                    tooltip: 'Search chat',
+                    icon: Icon(
+                      _showSearch ? Icons.search_off_rounded : Icons.search_rounded,
+                      color: Colors.white,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _showSearch = !_showSearch;
+                        if (!_showSearch) _searchController.clear();
+                      });
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Shared Media',
+                    icon: const Icon(Icons.photo_library_outlined,
+                        color: Colors.white),
+                    onPressed: () => Navigator.push(
+                      context,
+                      SlidePageRoute(
+                        page: SharedMediaScreen.direct(
+                          title: widget.friendName,
+                          myId: widget.myId,
+                          friendId: widget.friendId,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               );
             },
           ),
@@ -312,14 +350,44 @@ class _ChatScreenState extends State<ChatScreen> {
                   });
                 }
 
-                String previousDate = '';
-                return ListView.builder(
-                  controller: _scrollController,
-                  reverse: true,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  itemCount: docs.length,
-                  itemBuilder: (context, index) {
-                    final doc = docs[index];
+                final visibleDocs = _searchQuery.isEmpty
+                    ? docs
+                    : docs.where((doc) {
+                        final m = doc.data() as Map<String, dynamic>;
+                        if (m['isDeleted'] == true) return false;
+                        final msgText =
+                            (m['message'] as String? ?? '').toLowerCase();
+                        return msgText.contains(_searchQuery.toLowerCase());
+                      }).toList();
+
+                return Column(
+                  children: [
+                    if (_showSearch)
+                      ChatSearchBar(
+                        controller: _searchController,
+                        matchCount: visibleDocs.length,
+                        onClose: () {
+                          _searchController.clear();
+                          setState(() => _showSearch = false);
+                        },
+                      ),
+                    Expanded(
+                      child: visibleDocs.isEmpty
+                          ? const VibeEmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'No matching messages',
+                              subtitle: 'Try a different keyword.',
+                            )
+                          : Builder(builder: (_) {
+                              String previousDate = '';
+                              return ListView.builder(
+                                controller: _scrollController,
+                                reverse: true,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                itemCount: visibleDocs.length,
+                                itemBuilder: (context, index) {
+                                  final doc = visibleDocs[index];
                     final msg = doc.data() as Map<String, dynamic>;
                     final bool isMe = msg['senderId'] == widget.myId;
                     final bool isDeleted = msg['isDeleted'] == true;
@@ -521,8 +589,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                             ),
                                           )
                                         else
-                                          Text(
-                                            text,
+                                          HighlightedMessageText(
+                                            text: text,
+                                            query: _searchQuery,
+                                            isSentBubble: isMe,
                                             style: GoogleFonts.inter(
                                               fontSize: 14.5,
                                               height: 1.35,
@@ -603,6 +673,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     );
                   },
                 );
+              }),
+            ),
+          ],
+        );
               },
             ),
           ),
