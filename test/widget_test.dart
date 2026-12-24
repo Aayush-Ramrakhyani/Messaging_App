@@ -6,6 +6,7 @@ import 'package:my_project1/Custom_Widget/app_colors.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/mycustombutton.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
+import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/services/vibe_service.dart';
 
@@ -194,5 +195,51 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(accepted, isTrue);
+  });
+
+  testWidgets('SwipeToReplyWrapper and ReplyComposerBanner trigger reply flow',
+      (WidgetTester tester) async {
+    bool replied = false;
+    bool cancelled = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightFor(VibePalette.solar),
+        home: Scaffold(
+          body: Column(
+            children: [
+              SwipeToReplyWrapper(
+                onReply: () => replied = true,
+                child: const ListTile(title: Text('Drag right to reply')),
+              ),
+              ReplyComposerBanner(
+                target: const ChatReplyTarget(
+                  id: 'm1',
+                  senderName: 'Alex',
+                  previewText: 'Meet at 5?',
+                ),
+                onCancel: () => cancelled = true,
+              ),
+              const QuotedReplyBlock(
+                senderName: 'Alex',
+                text: 'Meet at 5?',
+                isSentBubble: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Replying to Alex'), findsOneWidget);
+    expect(find.text('Meet at 5?'), findsNWidgets(2));
+
+    await tester.drag(find.text('Drag right to reply'), const Offset(90, 0));
+    await tester.pumpAndSettle();
+    expect(replied, isTrue);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    expect(cancelled, isTrue);
   });
 }

@@ -141,6 +141,9 @@ class _GroupListScreenState extends State<GroupListScreen> {
                     final lastTime = data['lastMessageTime'] as Timestamp?;
                     final memberCount =
                         (data['members'] as List?)?.length ?? 0;
+                    final unreadMap = (data['unreadCounts'] as Map?) ?? {};
+                    final unreadCount =
+                        (unreadMap[widget.user!.uid] as num?)?.toInt() ?? 0;
 
                     final timeStr = lastTime != null
                         ? DateFormat('h:mm a').format(lastTime.toDate())
@@ -201,7 +204,9 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: GoogleFonts.inter(
-                                                fontWeight: FontWeight.w600,
+                                                fontWeight: unreadCount > 0
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
                                                 fontSize: 15,
                                                 color: vibe.textPrimary,
                                               ),
@@ -211,7 +216,9 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                             timeStr,
                                             style: GoogleFonts.inter(
                                               fontSize: 11.5,
-                                              color: vibe.textSecondary,
+                                              color: unreadCount > 0
+                                                  ? vibe.gradientStart
+                                                  : vibe.textSecondary,
                                             ),
                                           ),
                                         ],
@@ -228,20 +235,50 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                               overflow: TextOverflow.ellipsis,
                                               style: GoogleFonts.inter(
                                                 fontSize: 13,
-                                                color: vibe.textSecondary,
+                                                fontWeight: unreadCount > 0
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w400,
+                                                color: unreadCount > 0
+                                                    ? vibe.textPrimary
+                                                    : vibe.textSecondary,
                                               ),
                                             ),
                                           ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            '$memberCount',
-                                            style: GoogleFonts.inter(
-                                              fontSize: 11,
-                                              color: vibe.textHint,
+                                          if (unreadCount > 0) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                gradient: vibe.primaryGradient,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Text(
+                                                unreadCount > 99
+                                                    ? '99+'
+                                                    : '$unreadCount',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                          Icon(Icons.person_outline_rounded,
-                                              size: 13, color: vibe.textHint),
+                                          ] else ...[
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              '$memberCount',
+                                              style: GoogleFonts.inter(
+                                                fontSize: 11,
+                                                color: vibe.textHint,
+                                              ),
+                                            ),
+                                            Icon(Icons.person_outline_rounded,
+                                                size: 13, color: vibe.textHint),
+                                          ],
                                         ],
                                       ),
                                     ],

@@ -11,6 +11,7 @@ import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/FriendListScreen.dart';
 import 'package:my_project1/GroupListScreen.dart';
+import 'package:my_project1/services/vibe_service.dart';
 
 /// Telegram/Signal-inspired inbox screen — clean search pill, pinned Group Chats
 /// row, and airy direct message rows separated by hairline dividers.
@@ -32,6 +33,9 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
   void initState() {
     super.initState();
     _loadUsername();
+    if (widget.user != null) {
+      VibeService.syncLegacyConversations(widget.user!.uid).catchError((_) {});
+    }
     _searchController.addListener(() {
       setState(() => _query = _searchController.text.trim().toLowerCase());
     });
@@ -147,6 +151,41 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                       ],
                     ),
                   ),
+                  StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('groups')
+                        .where('members', arrayContains: widget.user!.uid)
+                        .snapshots(),
+                    builder: (context, gSnap) {
+                      int groupUnread = 0;
+                      for (final g in gSnap.data?.docs ?? []) {
+                        final gd = g.data() as Map<String, dynamic>;
+                        final unreadMap = (gd['unreadCounts'] as Map?) ?? {};
+                        groupUnread +=
+                            (unreadMap[widget.user!.uid] as num?)?.toInt() ?? 0;
+                      }
+                      if (groupUnread <= 0) {
+                        return const SizedBox.shrink();
+                      }
+                      return Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          gradient: vibe.primaryGradient,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          groupUnread > 99 ? '99+' : '$groupUnread',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   Icon(Icons.chevron_right_rounded,
                       color: vibe.textSecondary, size: 22),
                 ],
@@ -158,9 +197,8 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
-                  .collection('chats')
+                  .collection('conversations')
                   .where('participants', arrayContains: widget.user!.uid)
-                  .orderBy('timestamp', descending: true)
                   .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -173,7 +211,9 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                     subtitle: 'Please check your connection and try again.',
                   );
                 }
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                final convDocs = List<QueryDocumentSnapshot>.from(
+                    snapshot.data?.docs ?? []);
+                if (convDocs.isEmpty) {
                   return const VibeEmptyState(
                     icon: Icons.chat_bubble_outline_rounded,
                     title: 'No chats yet',
@@ -181,36 +221,34 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                   );
                 }
 
-                final chats = snapshot.data!.docs;
-                final Map<String, Map<String, dynamic>> latestChats = {};
-
-                for (final chat in chats) {
-                  final data = chat.data() as Map<String, dynamic>;
-                  final timestamp = data['timestamp'];
-                  if (timestamp == null) continue;
-                  final String friendId = data['senderId'] == widget.user!.uid
-                      ? data['receiverId'] as String
-                      : data['senderId'] as String;
-                  final existing = latestChats[friendId];
-                  if (existing == null ||
-                      (timestamp as Timestamp).toDate().isAfter(
-                          (existing['timestamp'] as Timestamp).toDate())) {
-                    latestChats[friendId] = data;
-                  }
-                }
-
-                final sortedChats = latestChats.values.toList()
-                  ..sort((a, b) => (b['timestamp'] as Timestamp)
-                      .compareTo(a['timestamp'] as Timestamp));
+                convDocs.sort((a, b) {
+                  final ta = (a.data()
+                      as Map<String, dynamic>)['lastMessageTime'] as Timestamp?;
+                  final tb = (b.data()
+                      as Map<String, dynamic>)['lastMessageTime'] as Timestamp?;
+                  if (ta == null && tb == null) return 0;
+                  if (ta == null) return 1;
+                  if (tb == null) return -1;
+                  return tb.compareTo(ta);
+                });
 
                 return ListView.builder(
                   padding: const EdgeInsets.only(bottom: 90),
-                  itemCount: sortedChats.length,
+                  itemCount: convDocs.length,
                   itemBuilder: (context, index) {
-                    final chat = sortedChats[index];
-                    final String friendId = chat['senderId'] == widget.user!.uid
-                        ? chat['receiverId'] as String
-                        : chat['senderId'] as String;
+                    final conv =
+                        convDocs[index].data() as Map<String, dynamic>;
+                    final participants =
+                        List<String>.from((conv['participants'] as List?) ?? []);
+                    final friendId = participants.firstWhere(
+                      (id) => id != widget.user!.uid,
+                      orElse: () => '',
+                    );
+                    if (friendId.isEmpty) return const SizedBox.shrink();
+
+                    final unreadMap = (conv['unreadCounts'] as Map?) ?? {};
+                    final unreadCount =
+                        (unreadMap[widget.user!.uid] as num?)?.toInt() ?? 0;
 
                     return FutureBuilder<DocumentSnapshot>(
                       future: FirebaseFirestore.instance
@@ -236,13 +274,16 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                           return const SizedBox.shrink();
                         }
 
-                        final isOnline = userData['isOnline'] as bool? ?? false;
-                        final latestMessage = chat['type'] == 'image'
-                            ? '📷 Photo'
-                            : (chat['message'] as String? ?? '');
-                        final timestamp = chat['timestamp'] as Timestamp;
-                        final time =
-                            DateFormat('h:mm a').format(timestamp.toDate());
+                        final showOnline =
+                            userData['privacyShowOnline'] as bool? ?? true;
+                        final isOnline =
+                            showOnline && (userData['isOnline'] as bool? ?? false);
+                        final latestMessage =
+                            conv['lastMessage'] as String? ?? '';
+                        final timestamp = conv['lastMessageTime'] as Timestamp?;
+                        final time = timestamp != null
+                            ? DateFormat('h:mm a').format(timestamp.toDate())
+                            : '';
 
                         return Column(
                           children: [
@@ -268,7 +309,7 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                                       imageUrl: profilePic,
                                       name: friendName,
                                       radius: 25,
-                                      showRing: isOnline,
+                                      showRing: isOnline || unreadCount > 0,
                                       isOnline: isOnline,
                                     ),
                                     const SizedBox(width: 14),
@@ -286,7 +327,9 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: GoogleFonts.inter(
-                                                    fontWeight: FontWeight.w600,
+                                                    fontWeight: unreadCount > 0
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
                                                     fontSize: 15,
                                                     color: vibe.textPrimary,
                                                   ),
@@ -296,20 +339,64 @@ class _MessgaeScreenPageScreenState extends State<MessgaeScreenPage> {
                                                 time,
                                                 style: GoogleFonts.inter(
                                                   fontSize: 11.5,
-                                                  color: vibe.textSecondary,
+                                                  fontWeight: unreadCount > 0
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w400,
+                                                  color: unreadCount > 0
+                                                      ? vibe.gradientStart
+                                                      : vibe.textSecondary,
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            latestMessage,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 13,
-                                              color: vibe.textSecondary,
-                                            ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  latestMessage,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 13,
+                                                    fontWeight: unreadCount > 0
+                                                        ? FontWeight.w600
+                                                        : FontWeight.w400,
+                                                    color: unreadCount > 0
+                                                        ? vibe.textPrimary
+                                                        : vibe.textSecondary,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (unreadCount > 0) ...[
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    gradient:
+                                                        vibe.primaryGradient,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                  ),
+                                                  child: Text(
+                                                    unreadCount > 99
+                                                        ? '99+'
+                                                        : '$unreadCount',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ],
                                       ),

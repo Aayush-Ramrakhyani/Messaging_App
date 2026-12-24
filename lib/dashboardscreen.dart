@@ -120,25 +120,77 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                     showBack: false,
                     leading: const Vibe3DEmblem(size: 30, showRings: false),
                     actions: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.28),
-                          ),
-                        ),
-                        child: IconButton(
-                          tooltip: 'Messages',
-                          icon: const Icon(Icons.chat_bubble_outline_rounded,
-                              color: Colors.white, size: 21),
-                          onPressed: () => Navigator.push(
-                            context,
-                            SlidePageRoute(
-                              page: MessgaeScreenPage(user: widget.user),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.28),
+                              ),
+                            ),
+                            child: IconButton(
+                              tooltip: 'Messages',
+                              icon: const Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  color: Colors.white,
+                                  size: 21),
+                              onPressed: () => Navigator.push(
+                                context,
+                                SlidePageRoute(
+                                  page: MessgaeScreenPage(user: widget.user),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          if (uid != null)
+                            Positioned(
+                              right: -4,
+                              top: -4,
+                              child: StreamBuilder<QuerySnapshot>(
+                                stream: FirebaseFirestore.instance
+                                    .collection('conversations')
+                                    .where('participants', arrayContains: uid)
+                                    .snapshots(),
+                                builder: (context, convSnap) {
+                                  int totalUnread = 0;
+                                  for (final doc in convSnap.data?.docs ?? []) {
+                                    final d =
+                                        doc.data() as Map<String, dynamic>;
+                                    final map =
+                                        (d['unreadCounts'] as Map?) ?? {};
+                                    totalUnread +=
+                                        (map[uid] as num?)?.toInt() ?? 0;
+                                  }
+                                  if (totalUnread <= 0) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 5, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: vibe.accent,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                          color: vibe.cardBg, width: 1.5),
+                                    ),
+                                    child: Text(
+                                      totalUnread > 99
+                                          ? '99+'
+                                          : '$totalUnread',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   )

@@ -5,18 +5,19 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
+import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
+import 'package:my_project1/services/vibe_service.dart';
 
 /// Real-time 1-to-1 chat screen modeled on Signal / Telegram / iMessage.
-/// Features: live friend online/last-seen header, animated typing dots,
-/// image & text messages, zoomable Hero viewer, and long-press reactions.
+/// Features: live friend online/last-seen header, real read receipts,
+/// swipe-to-reply, edit, unsend, animated typing dots, image messages, and reactions.
 class ChatScreen extends StatefulWidget {
   final String friendId;
   final String friendName;
@@ -42,15 +43,36 @@ class _ChatScreenState extends State<ChatScreen> {
   final ImagePicker _picker = ImagePicker();
 
   bool _isSending = false;
+  bool _sendReadReceipts = true;
   Timer? _typingTimer;
   int _lastMsgCount = 0;
-
-  static const _reactionEmojis = ['👍', '🔥', '✨', '😂', '💛'];
+  final Set<String> _markedReadIds = {};
+  ChatReplyTarget? _replyTarget;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onTextChanged);
+    _initReadState();
+  }
+
+  Future<void> _initReadState() async {
+    try {
+      final doc =
+          await _firestore.collection('Users').doc(widget.myId).get();
+      if (mounted) {
+        setState(() {
+          _sendReadReceipts =
+              doc.data()?['privacyReadReceipts'] as bool? ?? true;
+        });
+      }
+      await VibeService.markDirectMessagesRead(
+        myId: widget.myId,
+        friendId: widget.friendId,
+        unreadDocs: const [],
+        sendReadReceipts: false,
+      );
+    } catch (_) {}
   }
 
   @override
@@ -87,26 +109,25 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty || _isSending) return;
 
+    final reply = _replyTarget;
     _controller.clear();
+    setState(() {
+      _replyTarget = null;
+      _isSending = true;
+    });
     _typingTimer?.cancel();
     _firestore.collection('typing').doc(widget.myId).delete();
 
-    setState(() => _isSending = true);
     try {
-      await _firestore.collection('chats').add({
-        'senderId': widget.myId,
-        'receiverId': widget.friendId,
-        'participants': [widget.myId, widget.friendId],
-        'message': text,
-        'type': 'text',
-        'timestamp': FieldValue.serverTimestamp(),
-      });
-      await _firestore.collection('notifications').add({
-        'receiverId': widget.friendId,
-        'message': text,
-        'senderName': widget.myName,
-        'timestamp': FieldValue.serverTimestamp(),
-      });
+      await VibeService.sendDirectMessage(
+        myId: widget.myId,
+        myName: widget.myName,
+        friendId: widget.friendId,
+        text: text,
+        replyToId: reply?.id,
+        replyToText: reply?.previewText,
+        replyToSender: reply?.senderName,
+      );
       _scrollToBottom();
     } catch (_) {
       if (!mounted) return;
@@ -125,7 +146,11 @@ class _ChatScreenState extends State<ChatScreen> {
         await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
     if (picked == null) return;
 
-    setState(() => _isSending = true);
+    final reply = _replyTarget;
+    setState(() {
+      _replyTarget = null;
+      _isSending = true;
+    });
     try {
       final ref = FirebaseStorage.instance
           .ref()
@@ -134,15 +159,16 @@ class _ChatScreenState extends State<ChatScreen> {
       await ref.putFile(File(picked.path));
       final url = await ref.getDownloadURL();
 
-      await _firestore.collection('chats').add({
-        'senderId': widget.myId,
-        'receiverId': widget.friendId,
-        'participants': [widget.myId, widget.friendId],
-        'message': '',
-        'imageUrl': url,
-        'type': 'image',
-        'timestamp': FieldValue.serverTimestamp(),
-      });
+      await VibeService.sendDirectMessage(
+        myId: widget.myId,
+        myName: widget.myName,
+        friendId: widget.friendId,
+        type: 'image',
+        imageUrl: url,
+        replyToId: reply?.id,
+        replyToText: reply?.previewText,
+        replyToSender: reply?.senderName,
+      );
       _scrollToBottom();
     } catch (_) {
       if (!mounted) return;
@@ -164,57 +190,6 @@ class _ChatScreenState extends State<ChatScreen> {
     } else {
       await docRef.update({'reactions.${widget.myId}': emoji});
     }
-  }
-
-  void _showReactionPicker(
-      DocumentReference docRef, Map<String, dynamic> reactions) {
-    HapticFeedback.mediumImpact();
-    final vibe = context.vibe;
-    showDialog<void>(
-      context: context,
-      barrierColor: Colors.black26,
-      builder: (ctx) => Center(
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: vibe.cardBg,
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: vibe.glassBorder),
-              boxShadow: vibe.cardShadow,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: _reactionEmojis.map((emoji) {
-                final selected = reactions[widget.myId] == emoji;
-                return GestureDetector(
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _toggleReaction(docRef, reactions, emoji);
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 5),
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? vibe.gradientStart.withValues(alpha: 0.22)
-                          : Colors.transparent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(emoji, style: const TextStyle(fontSize: 24)),
-                  ),
-                );
-              }).toList(),
-            ),
-          ).animate().scale(
-                duration: 200.ms,
-                curve: Curves.elasticOut,
-                begin: const Offset(0.7, 0.7),
-              ),
-        ),
-      ),
-    );
   }
 
   String _formatDate(Timestamp timestamp) {
@@ -253,11 +228,13 @@ class _ChatScreenState extends State<ChatScreen> {
             builder: (context, userSnap) {
               final u = userSnap.data?.data() as Map<String, dynamic>?;
               final pic = u?['profilepic'] as String? ?? '';
-              final isOnline = u?['isOnline'] as bool? ?? false;
+              final showOnline = u?['privacyShowOnline'] as bool? ?? true;
+              final isOnline =
+                  showOnline && (u?['isOnline'] as bool? ?? false);
               final lastSeen = u?['lastSeen'] as Timestamp?;
               final statusText = isOnline
                   ? 'Online'
-                  : (lastSeen != null
+                  : (showOnline && lastSeen != null
                       ? 'Last seen ${formatRelativeTime(lastSeen)}'
                       : 'Direct chat');
 
@@ -315,6 +292,26 @@ class _ChatScreenState extends State<ChatScreen> {
                       .addPostFrameCallback((_) => _scrollToBottom());
                 }
 
+                final unreadToMark = docs.where((doc) {
+                  final d = doc.data() as Map<String, dynamic>;
+                  return d['senderId'] == widget.friendId &&
+                      d['isRead'] != true &&
+                      !_markedReadIds.contains(doc.id);
+                }).toList();
+                if (unreadToMark.isNotEmpty) {
+                  for (final d in unreadToMark) {
+                    _markedReadIds.add(d.id);
+                  }
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    VibeService.markDirectMessagesRead(
+                      myId: widget.myId,
+                      friendId: widget.friendId,
+                      unreadDocs: unreadToMark,
+                      sendReadReceipts: _sendReadReceipts,
+                    ).catchError((_) {});
+                  });
+                }
+
                 String previousDate = '';
                 return ListView.builder(
                   controller: _scrollController,
@@ -325,6 +322,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     final doc = docs[index];
                     final msg = doc.data() as Map<String, dynamic>;
                     final bool isMe = msg['senderId'] == widget.myId;
+                    final bool isDeleted = msg['isDeleted'] == true;
+                    final bool isEdited = msg['isEdited'] == true;
                     final timestamp = msg['timestamp'] as Timestamp?;
                     final String messageDate =
                         timestamp != null ? _formatDate(timestamp) : '';
@@ -334,8 +333,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     final String type = msg['type'] as String? ?? 'text';
                     final String text = msg['message'] as String? ?? '';
                     final String? imageUrl = msg['imageUrl'] as String?;
+                    final replyToId = msg['replyToId'] as String?;
+                    final replyToText = msg['replyToText'] as String? ?? '';
+                    final replyToSender =
+                        msg['replyToSender'] as String? ?? '';
                     final reactions = Map<String, dynamic>.from(
                         (msg['reactions'] as Map?) ?? {});
+
+                    final previewForReply =
+                        type == 'image' ? '📷 Photo' : text;
+                    final senderLabel = isMe ? 'You' : widget.friendName;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -363,135 +370,225 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ),
                           ),
-                        Align(
-                          alignment: isMe
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: GestureDetector(
-                            onLongPress: () => _showReactionPicker(
-                                doc.reference, reactions),
-                            child: Column(
-                              crossAxisAlignment: isMe
-                                  ? CrossAxisAlignment.end
-                                  : CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  constraints: BoxConstraints(
-                                    maxWidth:
-                                        MediaQuery.of(context).size.width *
-                                            0.74,
-                                  ),
-                                  margin: const EdgeInsets.symmetric(
-                                      vertical: 2.5, horizontal: 12),
-                                  padding: type == 'image'
-                                      ? const EdgeInsets.all(4)
-                                      : const EdgeInsets.symmetric(
-                                          horizontal: 14, vertical: 9),
-                                  decoration: BoxDecoration(
-                                    gradient: isMe
-                                        ? vibe.sentBubbleGradient
-                                        : null,
-                                    color: isMe ? null : vibe.receivedBubble,
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: const Radius.circular(18),
-                                      topRight: const Radius.circular(18),
-                                      bottomLeft:
-                                          Radius.circular(isMe ? 18 : 4),
-                                      bottomRight:
-                                          Radius.circular(isMe ? 4 : 18),
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: (isMe
-                                                ? vibe.gradientEnd
-                                                : Colors.black)
-                                            .withValues(alpha: 0.08),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: isMe
-                                        ? CrossAxisAlignment.end
-                                        : CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (type == 'image' && imageUrl != null)
-                                        GestureDetector(
-                                          onTap: () => Navigator.push(
-                                            context,
-                                            FadePageRoute(
-                                              page: _ChatImageViewer(
-                                                imageUrl: imageUrl,
-                                                heroTag: 'chat_${doc.id}',
-                                              ),
-                                            ),
-                                          ),
-                                          child: Hero(
-                                            tag: 'chat_${doc.id}',
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              child: Image.network(
-                                                imageUrl,
-                                                width: 220,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) =>
-                                                    const Icon(
-                                                        Icons.broken_image,
-                                                        size: 60),
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      else
-                                        Text(
-                                          text,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 14.5,
-                                            height: 1.35,
-                                            color: isMe
-                                                ? Colors.white
-                                                : vibe.textPrimary,
-                                          ),
+                        SwipeToReplyWrapper(
+                          enabled: !isDeleted,
+                          onReply: () => setState(() {
+                            _replyTarget = ChatReplyTarget(
+                              id: doc.id,
+                              senderName: senderLabel,
+                              previewText: previewForReply,
+                            );
+                          }),
+                          child: Align(
+                            alignment: isMe
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: GestureDetector(
+                              onLongPress: isDeleted
+                                  ? null
+                                  : () => showMessageActionsSheet(
+                                        context,
+                                        myId: widget.myId,
+                                        isMe: isMe,
+                                        isDeleted: isDeleted,
+                                        type: type,
+                                        text: text,
+                                        reactions: reactions,
+                                        onReact: (emoji) => _toggleReaction(
+                                            doc.reference, reactions, emoji),
+                                        onReply: () => setState(() {
+                                          _replyTarget = ChatReplyTarget(
+                                            id: doc.id,
+                                            senderName: senderLabel,
+                                            previewText: previewForReply,
+                                          );
+                                        }),
+                                        onEdit: (updated) =>
+                                            VibeService.editMessage(
+                                          docRef: doc.reference,
+                                          newText: updated,
                                         ),
-                                      if (timestamp != null) ...[
-                                        const SizedBox(height: 3),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              DateFormat('h:mm a')
-                                                  .format(timestamp.toDate()),
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                color: isMe
-                                                    ? Colors.white70
-                                                    : vibe.textSecondary,
-                                              ),
-                                            ),
-                                            if (isMe) ...[
-                                              const SizedBox(width: 4),
-                                              const Icon(
-                                                Icons.done_all_rounded,
-                                                size: 13,
-                                                color: Colors.white70,
+                                        onUnsend: () =>
+                                            VibeService.unsendMessage(
+                                          docRef: doc.reference,
+                                        ),
+                                      ),
+                              child: Column(
+                                crossAxisAlignment: isMe
+                                    ? CrossAxisAlignment.end
+                                    : CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          MediaQuery.of(context).size.width *
+                                              0.74,
+                                    ),
+                                    margin: const EdgeInsets.symmetric(
+                                        vertical: 2.5, horizontal: 12),
+                                    padding: (type == 'image' && !isDeleted)
+                                        ? const EdgeInsets.all(4)
+                                        : const EdgeInsets.symmetric(
+                                            horizontal: 14, vertical: 9),
+                                    decoration: BoxDecoration(
+                                      gradient: (isMe && !isDeleted)
+                                          ? vibe.sentBubbleGradient
+                                          : null,
+                                      color: isDeleted
+                                          ? vibe.elevatedBg
+                                          : (isMe ? null : vibe.receivedBubble),
+                                      border: isDeleted
+                                          ? Border.all(color: vibe.border)
+                                          : null,
+                                      borderRadius: BorderRadius.only(
+                                        topLeft: const Radius.circular(18),
+                                        topRight: const Radius.circular(18),
+                                        bottomLeft:
+                                            Radius.circular(isMe ? 18 : 4),
+                                        bottomRight:
+                                            Radius.circular(isMe ? 4 : 18),
+                                      ),
+                                      boxShadow: isDeleted
+                                          ? []
+                                          : [
+                                              BoxShadow(
+                                                color: (isMe
+                                                        ? vibe.gradientEnd
+                                                        : Colors.black)
+                                                    .withValues(alpha: 0.08),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 3),
                                               ),
                                             ],
-                                          ],
-                                        ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: isMe
+                                          ? CrossAxisAlignment.end
+                                          : CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (replyToId != null && !isDeleted)
+                                          QuotedReplyBlock(
+                                            senderName: replyToSender,
+                                            text: replyToText,
+                                            isSentBubble: isMe,
+                                          ),
+                                        if (isDeleted)
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.block_rounded,
+                                                  size: 14,
+                                                  color: vibe.textHint),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                'This message was unsent',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 13,
+                                                  fontStyle: FontStyle.italic,
+                                                  color: vibe.textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          )
+                                        else if (type == 'image' &&
+                                            imageUrl != null)
+                                          GestureDetector(
+                                            onTap: () => Navigator.push(
+                                              context,
+                                              FadePageRoute(
+                                                page: _ChatImageViewer(
+                                                  imageUrl: imageUrl,
+                                                  heroTag: 'chat_${doc.id}',
+                                                ),
+                                              ),
+                                            ),
+                                            child: Hero(
+                                              tag: 'chat_${doc.id}',
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                child: Image.network(
+                                                  imageUrl,
+                                                  width: 220,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) =>
+                                                      const Icon(
+                                                          Icons.broken_image,
+                                                          size: 60),
+                                                ),
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          Text(
+                                            text,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 14.5,
+                                              height: 1.35,
+                                              color: isMe
+                                                  ? Colors.white
+                                                  : vibe.textPrimary,
+                                            ),
+                                          ),
+                                        if ((timestamp != null || isMe) &&
+                                            !isDeleted) ...[
+                                          const SizedBox(height: 3),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (isEdited) ...[
+                                                Text(
+                                                  'edited · ',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontStyle: FontStyle.italic,
+                                                    color: isMe
+                                                        ? Colors.white70
+                                                        : vibe.textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                              if (timestamp != null)
+                                                Text(
+                                                  DateFormat('h:mm a').format(
+                                                      timestamp.toDate()),
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    color: isMe
+                                                        ? Colors.white70
+                                                        : vibe.textSecondary,
+                                                  ),
+                                                ),
+                                              if (isMe) ...[
+                                                const SizedBox(width: 4),
+                                                Icon(
+                                                  timestamp == null
+                                                      ? Icons.schedule_rounded
+                                                      : (msg['isRead'] == true
+                                                          ? Icons
+                                                              .done_all_rounded
+                                                          : Icons.done_rounded),
+                                                  size: 13,
+                                                  color: msg['isRead'] == true
+                                                      ? const Color(0xFFFFF3C4)
+                                                      : Colors.white70,
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ],
                                       ],
-                                    ],
+                                    ),
                                   ),
-                                ),
-                                if (reactions.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 18),
-                                    child: _ReactionPill(reactions: reactions),
-                                  ),
-                              ],
+                                  if (reactions.isNotEmpty && !isDeleted)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 18),
+                                      child: ReactionPill(reactions: reactions),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         )
@@ -526,7 +623,12 @@ class _ChatScreenState extends State<ChatScreen> {
             },
           ),
 
-          // Signal/Telegram-style input bar
+          if (_replyTarget != null)
+            ReplyComposerBanner(
+              target: _replyTarget!,
+              onCancel: () => setState(() => _replyTarget = null),
+            ),
+
           Container(
             decoration: BoxDecoration(
               color: vibe.cardBg,
@@ -608,46 +710,6 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReactionPill extends StatelessWidget {
-  final Map<String, dynamic> reactions;
-  const _ReactionPill({required this.reactions});
-
-  @override
-  Widget build(BuildContext context) {
-    final vibe = context.vibe;
-    final unique = reactions.values.map((e) => e.toString()).toSet().take(3);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: vibe.cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: vibe.glassBorder),
-        boxShadow: vibe.cardShadow,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final emoji in unique)
-            Text(emoji, style: const TextStyle(fontSize: 13)),
-          if (reactions.length > 1) ...[
-            const SizedBox(width: 4),
-            Text(
-              '${reactions.length}',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: vibe.textSecondary,
-              ),
-            ),
-          ],
         ],
       ),
     );
