@@ -68,10 +68,15 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
   Future<void> _setOnline(bool isOnline) async {
     if (widget.user == null) return;
     try {
-      await FirebaseFirestore.instance
+      final ref = FirebaseFirestore.instance
           .collection('Users')
-          .doc(widget.user!.uid)
-          .update({
+          .doc(widget.user!.uid);
+      if (isOnline) {
+        final snap = await ref.get();
+        final showOnline = snap.data()?['privacyShowOnline'] as bool? ?? true;
+        if (!showOnline) return;
+      }
+      await ref.update({
         'isOnline': isOnline,
         'lastSeen': FieldValue.serverTimestamp(),
       });

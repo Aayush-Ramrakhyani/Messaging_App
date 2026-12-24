@@ -206,10 +206,28 @@ class _MyAddFriendsScreenState extends State<MyAddFriends> {
           );
         }
 
+        final myBlocked = <String>{};
+        for (final d in snapshot.data!.docs) {
+          final dd = d.data() as Map<String, dynamic>;
+          if ((dd['uid'] as String? ?? d.id) == myUid) {
+            myBlocked.addAll(
+              ((dd['blockedUsers'] as List?) ?? []).map((e) => e.toString()),
+            );
+            break;
+          }
+        }
+
         final available = snapshot.data!.docs.where((d) {
           final data = d.data() as Map<String, dynamic>;
           final uid = data['uid'] as String? ?? d.id;
-          if (uid == myUid || connectedIds.contains(uid)) return false;
+          final theirBlocked = ((data['blockedUsers'] as List?) ?? [])
+              .map((e) => e.toString());
+          if (uid == myUid ||
+              connectedIds.contains(uid) ||
+              myBlocked.contains(uid) ||
+              theirBlocked.contains(myUid)) {
+            return false;
+          }
           if (_query.isEmpty) return true;
           final name = (data['name'] as String? ?? '').toLowerCase();
           final email = (data['email'] as String? ?? '').toLowerCase();

@@ -13,6 +13,7 @@ import 'package:my_project1/MyPostScreen.dart';
 import 'package:my_project1/loginscreen.dart';
 import 'package:my_project1/main.dart';
 import 'package:my_project1/myfriends.dart';
+import 'package:my_project1/privacy_safety_screen.dart';
 import 'package:my_project1/profilescreen.dart';
 import 'package:my_project1/saved_posts_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -590,6 +591,18 @@ class _AccountScreenState extends State<AccountScreen> {
                       context,
                       SlidePageRoute(
                         page: SavedPostsScreen(myId: widget.user!.uid),
+                      ),
+                    ),
+                  ),
+                if (widget.user != null)
+                  _tile(
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy & Safety',
+                    subtitle: 'Online status, receipts, blocks & account',
+                    onTap: () => Navigator.push(
+                      context,
+                      SlidePageRoute(
+                        page: PrivacySafetyScreen(user: widget.user!),
                       ),
                     ),
                   ),

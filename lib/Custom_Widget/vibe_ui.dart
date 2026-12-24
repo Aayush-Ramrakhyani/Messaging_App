@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:my_project1/services/vibe_service.dart';
 
 import 'app_colors.dart';
 import 'app_theme.dart';
@@ -837,4 +838,154 @@ class _FilterPill extends StatelessWidget {
       ),
     );
   }
+}
+
+const List<String> vibeReportReasons = [
+  'Spam or scam',
+  'Harassment or bullying',
+  'Inappropriate content',
+  'Impersonation',
+];
+
+/// Shared safety modal sheet for reporting any user or post to `reports`.
+Future<bool> showReportSheet(
+  BuildContext context, {
+  required String reportedBy,
+  required String targetType,
+  required String targetId,
+  required String targetOwnerId,
+  required String targetLabel,
+}) async {
+  final vibe = context.vibe;
+  final titleLabel =
+      targetType == 'post' ? 'Report post by $targetLabel' : 'Report $targetLabel';
+
+  final reason = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: vibe.cardBg,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: vibe.textHint.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                titleLabel,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: vibe.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                'Select a reason so our safety team can review this.',
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  color: vibe.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final r in vibeReportReasons)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                leading: const Icon(Icons.flag_outlined, color: AppColors.error),
+                title: Text(
+                  r,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w500,
+                    color: vibe.textPrimary,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, r),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  if (reason == null || !context.mounted) return false;
+  await VibeService.submitReport(
+    reportedBy: reportedBy,
+    targetType: targetType,
+    targetId: targetId,
+    targetOwnerId: targetOwnerId,
+    reason: reason,
+  );
+  if (!context.mounted) return true;
+  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    behavior: SnackBarBehavior.floating,
+    content: Text('Report submitted. Thank you for keeping Vibe safe.'),
+  ));
+  return true;
+}
+
+/// Shared confirmation dialog shown before blocking a user.
+Future<bool> confirmBlockUserDialog(
+  BuildContext context, {
+  required String targetName,
+}) async {
+  final vibe = context.vibe;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: vibe.cardBg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        'Block $targetName?',
+        style: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.w700,
+          color: vibe.textPrimary,
+        ),
+      ),
+      content: Text(
+        'Their posts and stories will be hidden, and neither of you will be able to send direct messages. You can unblock anytime from Privacy & Safety.',
+        style: GoogleFonts.inter(
+          fontSize: 13.5,
+          color: vibe.textSecondary,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.error,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Block'),
+        ),
+      ],
+    ),
+  );
+  return result == true;
 }

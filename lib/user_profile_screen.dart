@@ -65,38 +65,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   Future<void> _reportUser(String targetName) async {
     if (_myId == null) return;
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text('Report $targetName',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-        children: [
-          for (final r in [
-            'Spam or scam',
-            'Harassment or bullying',
-            'Inappropriate content',
-            'Impersonation',
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, r),
-              child: Text(r, style: GoogleFonts.inter()),
-            ),
-        ],
-      ),
-    );
-    if (reason == null) return;
-    await VibeService.submitReport(
+    await showReportSheet(
+      context,
       reportedBy: _myId,
       targetType: 'user',
       targetId: widget.userId,
       targetOwnerId: widget.userId,
-      reason: reason,
+      targetLabel: targetName,
     );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      behavior: SnackBarBehavior.floating,
-      content: Text('Report submitted. Thank you for keeping Vibe safe.'),
-    ));
   }
 
   @override
@@ -179,8 +155,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     await VibeService.unblockUser(
                                         _myId, widget.userId);
                                   } else {
-                                    await VibeService.blockUser(
-                                        _myId, widget.userId);
+                                    final ok = await confirmBlockUserDialog(
+                                      context,
+                                      targetName: name.isNotEmpty
+                                          ? name
+                                          : 'this user',
+                                    );
+                                    if (ok) {
+                                      await VibeService.blockUser(
+                                          _myId, widget.userId);
+                                    }
                                   }
                                 } else if (val == 'report') {
                                   await _reportUser(name);

@@ -10,6 +10,7 @@ import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/commentsscreen.dart';
+import 'package:my_project1/privacy_safety_screen.dart';
 import 'package:my_project1/services/vibe_service.dart';
 import 'package:my_project1/stories_screen.dart';
 
@@ -512,5 +513,70 @@ void main() {
     await tester.tap(find.text('Reply').first);
     await tester.pump();
     expect(replied, isTrue);
+  });
+
+  testWidgets(
+      'PrivacyAudienceSelector, confirmBlockUserDialog, and showReportSheet render cleanly',
+      (WidgetTester tester) async {
+    String selected = 'everyone';
+    bool? blockDialogResult;
+
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => MaterialApp(
+          theme: AppTheme.lightFor(VibePalette.solar),
+          home: Scaffold(
+            body: Builder(
+              builder: (innerCtx) => Column(
+                children: [
+                  PrivacyAudienceSelector(
+                    value: selected,
+                    onChanged: (v) => setState(() => selected = v),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      blockDialogResult = await confirmBlockUserDialog(
+                        innerCtx,
+                        targetName: 'Alex',
+                      );
+                    },
+                    child: const Text('Open Block'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showReportSheet(
+                      innerCtx,
+                      reportedBy: 'u1',
+                      targetType: 'post',
+                      targetId: 'p1',
+                      targetOwnerId: 'u2',
+                      targetLabel: 'Alex',
+                    ),
+                    child: const Text('Open Report'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Everyone'), findsOneWidget);
+    expect(find.text('Friends Only'), findsOneWidget);
+    await tester.tap(find.text('Friends Only'));
+    await tester.pump();
+    expect(selected, 'friends');
+
+    await tester.tap(find.text('Open Block'));
+    await tester.pumpAndSettle();
+    expect(find.text('Block Alex?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(blockDialogResult, isFalse);
+
+    await tester.tap(find.text('Open Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Report post by Alex'), findsOneWidget);
+    expect(find.text('Spam or scam'), findsOneWidget);
   });
 }

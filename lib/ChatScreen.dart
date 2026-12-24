@@ -9,6 +9,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:my_project1/Custom_Widget/app_colors.dart';
 import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
@@ -53,6 +54,14 @@ class _ChatScreenState extends State<ChatScreen> {
   int _lastMsgCount = 0;
   final Set<String> _markedReadIds = {};
   ChatReplyTarget? _replyTarget;
+  Set<String> _myBlocked = {};
+  Set<String> _friendBlocked = {};
+  StreamSubscription<DocumentSnapshot>? _myUserSub;
+  StreamSubscription<DocumentSnapshot>? _friendUserSub;
+
+  bool get _isBlockedByMe => _myBlocked.contains(widget.friendId);
+  bool get _blocksMe => _friendBlocked.contains(widget.myId);
+  bool get _isChatBlocked => _isBlockedByMe || _blocksMe;
 
   @override
   void initState() {
@@ -61,7 +70,38 @@ class _ChatScreenState extends State<ChatScreen> {
     _searchController.addListener(() {
       setState(() => _searchQuery = _searchController.text.trim());
     });
+    _listenSafetyAndPrivacy();
     _initReadState();
+  }
+
+  void _listenSafetyAndPrivacy() {
+    _myUserSub =
+        _firestore.collection('Users').doc(widget.myId).snapshots().listen((d) {
+      if (!mounted || !d.exists) return;
+      final data = d.data();
+      if (data == null) return;
+      setState(() {
+        _sendReadReceipts = data['privacyReadReceipts'] as bool? ?? true;
+        _myBlocked = ((data['blockedUsers'] as List?) ?? [])
+            .map((e) => e.toString())
+            .toSet();
+      });
+    }, onError: (_) {});
+
+    _friendUserSub = _firestore
+        .collection('Users')
+        .doc(widget.friendId)
+        .snapshots()
+        .listen((d) {
+      if (!mounted || !d.exists) return;
+      final data = d.data();
+      if (data == null) return;
+      setState(() {
+        _friendBlocked = ((data['blockedUsers'] as List?) ?? [])
+            .map((e) => e.toString())
+            .toSet();
+      });
+    }, onError: (_) {});
   }
 
   Future<void> _initReadState() async {
@@ -85,6 +125,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _myUserSub?.cancel();
+    _friendUserSub?.cancel();
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
     _searchController.dispose();
@@ -116,7 +158,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _sendMessage() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || _isSending) return;
+    if (text.isEmpty || _isSending || _isChatBlocked) return;
 
     final reply = _replyTarget;
     _controller.clear();
@@ -151,6 +193,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _sendImage() async {
+    if (_isChatBlocked) return;
     final picked =
         await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
     if (picked == null) return;
@@ -294,6 +337,94 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                     ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Safety & options',
+                    color: vibe.cardBg,
+                    icon: const Icon(Icons.more_vert_rounded,
+                        color: Colors.white),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    onSelected: (choice) async {
+                      if (choice == 'profile') {
+                        if (!mounted) return;
+                        Navigator.push(
+                          context,
+                          SlidePageRoute(
+                            page: UserProfileScreen(
+                              userId: widget.friendId,
+                              initialName: widget.friendName,
+                              initialPic: pic,
+                            ),
+                          ),
+                        );
+                      } else if (choice == 'block') {
+                        if (_isBlockedByMe) {
+                          await VibeService.unblockUser(
+                              widget.myId, widget.friendId);
+                        } else {
+                          final ok = await confirmBlockUserDialog(
+                            context,
+                            targetName: widget.friendName,
+                          );
+                          if (ok) {
+                            await VibeService.blockUser(
+                                widget.myId, widget.friendId);
+                          }
+                        }
+                      } else if (choice == 'report') {
+                        await showReportSheet(
+                          context,
+                          reportedBy: widget.myId,
+                          targetType: 'user',
+                          targetId: widget.friendId,
+                          targetOwnerId: widget.friendId,
+                          targetLabel: widget.friendName,
+                        );
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'profile',
+                        child: Row(
+                          children: [
+                            Icon(Icons.person_outline_rounded,
+                                size: 18, color: vibe.gradientStart),
+                            const SizedBox(width: 8),
+                            Text('View Profile',
+                                style: GoogleFonts.inter(
+                                    color: vibe.textPrimary)),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'block',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.block_rounded,
+                                size: 18, color: AppColors.error),
+                            const SizedBox(width: 8),
+                            Text(
+                              _isBlockedByMe ? 'Unblock User' : 'Block User',
+                              style: GoogleFonts.inter(color: AppColors.error),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Row(
+                          children: [
+                            Icon(Icons.flag_outlined,
+                                size: 18, color: vibe.gradientStart),
+                            const SizedBox(width: 8),
+                            Text('Report User',
+                                style: GoogleFonts.inter(
+                                    color: vibe.textPrimary)),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               );
@@ -737,93 +868,132 @@ class _ChatScreenState extends State<ChatScreen> {
             },
           ),
 
-          if (_replyTarget != null)
-            ReplyComposerBanner(
-              target: _replyTarget!,
-              onCancel: () => setState(() => _replyTarget = null),
-            ),
-
-          Container(
-            decoration: BoxDecoration(
-              color: vibe.cardBg,
-              border: Border(top: BorderSide(color: vibe.divider)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: Icon(Icons.add_photo_alternate_outlined,
-                          color: vibe.textSecondary),
-                      onPressed: _isSending ? null : _sendImage,
-                    ),
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: vibe.elevatedBg,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: vibe.border),
-                        ),
-                        child: TextField(
-                          controller: _controller,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _sendMessage(),
+          if (_isChatBlocked)
+            Container(
+              decoration: BoxDecoration(
+                color: vibe.cardBg,
+                border: Border(top: BorderSide(color: vibe.divider)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.block_rounded,
+                          size: 18, color: AppColors.error),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _isBlockedByMe
+                              ? 'You blocked ${widget.friendName}. Unblock to message.'
+                              : 'You cannot send messages to this user.',
                           style: GoogleFonts.inter(
-                            fontSize: 14.5,
-                            color: vibe.textPrimary,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Message',
-                            hintStyle:
-                                GoogleFonts.inter(color: vibe.textHint),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
+                            fontSize: 13,
+                            color: vibe.textSecondary,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    _isSending
-                        ? SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: vibe.gradientStart,
-                                ),
-                              ),
+                      if (_isBlockedByMe)
+                        TextButton(
+                          onPressed: () => VibeService.unblockUser(
+                              widget.myId, widget.friendId),
+                          child: const Text('Unblock'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else ...[
+            if (_replyTarget != null)
+              ReplyComposerBanner(
+                target: _replyTarget!,
+                onCancel: () => setState(() => _replyTarget = null),
+              ),
+
+            Container(
+              decoration: BoxDecoration(
+                color: vibe.cardBg,
+                border: Border(top: BorderSide(color: vibe.divider)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.add_photo_alternate_outlined,
+                            color: vibe.textSecondary),
+                        onPressed: _isSending ? null : _sendImage,
+                      ),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: vibe.elevatedBg,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: vibe.border),
+                          ),
+                          child: TextField(
+                            controller: _controller,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _sendMessage(),
+                            style: GoogleFonts.inter(
+                              fontSize: 14.5,
+                              color: vibe.textPrimary,
                             ),
-                          )
-                        : Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              gradient: vibe.primaryGradient,
-                              shape: BoxShape.circle,
-                            ),
-                            child: IconButton(
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.arrow_upward_rounded,
-                                  color: Colors.white, size: 21),
-                              onPressed: _sendMessage,
+                            decoration: InputDecoration(
+                              hintText: 'Message',
+                              hintStyle:
+                                  GoogleFonts.inter(color: vibe.textHint),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 10),
                             ),
                           ),
-                  ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _isSending
+                          ? SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: vibe.gradientStart,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                gradient: vibe.primaryGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(Icons.arrow_upward_rounded,
+                                    color: Colors.white, size: 21),
+                                onPressed: _sendMessage,
+                              ),
+                            ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

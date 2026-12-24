@@ -752,6 +752,69 @@ class _PostCardState extends State<_PostCard>
                     setState(() => _isFlipped = true);
                   },
                 ),
+                if (widget.myId.isNotEmpty && widget.uid != widget.myId)
+                  PopupMenuButton<String>(
+                    tooltip: 'Post safety options',
+                    color: vibe.cardBg,
+                    icon: Icon(Icons.more_vert_rounded,
+                        size: 18, color: vibe.textSecondary),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    onSelected: (choice) async {
+                      if (choice == 'report') {
+                        await showReportSheet(
+                          context,
+                          reportedBy: widget.myId,
+                          targetType: 'post',
+                          targetId: widget.docId,
+                          targetOwnerId: widget.uid,
+                          targetLabel: widget.username,
+                        );
+                      } else if (choice == 'block') {
+                        final ok = await confirmBlockUserDialog(
+                          context,
+                          targetName: widget.username,
+                        );
+                        if (ok) {
+                          await VibeService.blockUser(
+                              widget.myId, widget.uid);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text('${widget.username} blocked.'),
+                          ));
+                        }
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Row(
+                          children: [
+                            Icon(Icons.flag_outlined,
+                                size: 18, color: vibe.gradientStart),
+                            const SizedBox(width: 8),
+                            Text('Report Post',
+                                style: GoogleFonts.inter(
+                                    color: vibe.textPrimary)),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'block',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.block_rounded,
+                                size: 18, color: AppColors.error),
+                            const SizedBox(width: 8),
+                            Text('Block User',
+                                style: GoogleFonts.inter(
+                                    color: AppColors.error)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
