@@ -419,8 +419,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     final reactions = Map<String, dynamic>.from(
                         (msg['reactions'] as Map?) ?? {});
 
-                    final previewForReply =
-                        type == 'image' ? '📷 Photo' : text;
+                    final previewForReply = type == 'image'
+                        ? '📷 Photo'
+                        : (type == 'post' ? '📌 Shared post' : text);
                     final senderLabel = isMe ? 'You' : widget.friendName;
 
                     return Column(
@@ -598,6 +599,34 @@ class _ChatScreenState extends State<ChatScreen> {
                                                 ),
                                               ),
                                             ),
+                                          )
+                                        else if (type == 'post')
+                                          SharedPostBubble(
+                                            authorName: msg['sharedPostAuthor']
+                                                    as String? ??
+                                                '',
+                                            caption: msg['sharedPostCaption']
+                                                    as String? ??
+                                                text,
+                                            imageUrl:
+                                                msg['sharedPostPic'] as String? ??
+                                                    '',
+                                            isSentBubble: isMe,
+                                            onTapImage: () {
+                                              final pic = msg['sharedPostPic']
+                                                      as String? ??
+                                                  '';
+                                              if (pic.isEmpty) return;
+                                              Navigator.push(
+                                                context,
+                                                FadePageRoute(
+                                                  page: _ChatImageViewer(
+                                                    imageUrl: pic,
+                                                    heroTag: 'post_${doc.id}',
+                                                  ),
+                                                ),
+                                              );
+                                            },
                                           )
                                         else
                                           HighlightedMessageText(

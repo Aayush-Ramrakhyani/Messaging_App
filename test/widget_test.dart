@@ -323,4 +323,40 @@ void main() {
     expect(find.text('Design & coffee'), findsOneWidget);
     bioCtrl.dispose();
   });
+
+  testWidgets('SharedPostBubble renders forwarded post author and caption cleanly',
+      (WidgetTester tester) async {
+    bool tapped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightFor(VibePalette.solar),
+        home: Scaffold(
+          body: Column(
+            children: [
+              SharedPostBubble(
+                authorName: 'Maya',
+                caption: 'Sunset over the dunes',
+                imageUrl: '',
+                isSentBubble: true,
+                onTapImage: () => tapped = true,
+              ),
+              const SharedPostBubble(
+                authorName: '',
+                caption: 'Morning espresso',
+                imageUrl: '',
+                isSentBubble: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Post by Maya'), findsOneWidget);
+    expect(find.text('Sunset over the dunes'), findsOneWidget);
+    expect(find.text('Shared post'), findsOneWidget);
+    expect(find.text('Morning espresso'), findsOneWidget);
+    expect(tapped, isFalse);
+  });
 }

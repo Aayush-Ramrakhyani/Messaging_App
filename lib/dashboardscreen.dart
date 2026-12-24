@@ -13,6 +13,7 @@ import 'package:my_project1/accountscreen.dart';
 import 'package:my_project1/addfriends.dart';
 import 'package:my_project1/homescreen.dart';
 import 'package:my_project1/postscreen.dart';
+import 'package:my_project1/saved_posts_screen.dart';
 
 // ignore: must_be_immutable
 /// Main shell of the app.
@@ -120,6 +121,34 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
                     showBack: false,
                     leading: const Vibe3DEmblem(size: 30, showRings: false),
                     actions: [
+                      if (uid != null) ...[
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: IconButton(
+                            tooltip: 'Saved Posts',
+                            icon: const Icon(
+                                Icons.bookmarks_outlined,
+                                color: Colors.white,
+                                size: 20),
+                            onPressed: () => Navigator.push(
+                              context,
+                              SlidePageRoute(
+                                page: SavedPostsScreen(
+                                  myId: uid,
+                                  myUsername: _username ?? '',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Stack(
                         clipBehavior: Clip.none,
                         children: [

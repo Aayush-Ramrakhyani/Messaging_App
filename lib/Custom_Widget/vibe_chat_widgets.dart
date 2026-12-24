@@ -632,3 +632,102 @@ class HighlightedMessageText extends StatelessWidget {
     );
   }
 }
+
+/// Embedded card displaying a forwarded post inside a DM or group chat bubble.
+class SharedPostBubble extends StatelessWidget {
+  final String authorName;
+  final String caption;
+  final String imageUrl;
+  final bool isSentBubble;
+  final VoidCallback? onTapImage;
+
+  const SharedPostBubble({
+    super.key,
+    required this.authorName,
+    required this.caption,
+    required this.imageUrl,
+    required this.isSentBubble,
+    this.onTapImage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vibe = context.vibe;
+    final fg = isSentBubble ? Colors.white : vibe.textPrimary;
+    final sub = isSentBubble ? Colors.white70 : vibe.textSecondary;
+
+    return Container(
+      width: 214,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: isSentBubble
+            ? Colors.black.withValues(alpha: 0.16)
+            : vibe.elevatedBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isSentBubble
+              ? Colors.white.withValues(alpha: 0.22)
+              : vibe.glassBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bookmarks_outlined, size: 13, color: sub),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  authorName.isNotEmpty ? 'Post by $authorName' : 'Shared post',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: sub,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (imageUrl.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: onTapImage,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: Image.network(
+                  imageUrl,
+                  width: double.infinity,
+                  height: 130,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 90,
+                    color: vibe.cardBg,
+                    child: Icon(Icons.broken_image_outlined,
+                        color: vibe.textHint),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (caption.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              caption,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                height: 1.3,
+                color: fg,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

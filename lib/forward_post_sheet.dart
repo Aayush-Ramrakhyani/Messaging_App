@@ -129,7 +129,7 @@ class _ForwardPostSheetState extends State<_ForwardPostSheet> {
     );
   }
 
-  Future<void> _sendToGroup(String groupId) async {
+  Future<void> _sendToGroup(String groupId, List<String> memberIds) async {
     if (_sentTargets.contains('g_$groupId')) return;
     setState(() => _sentTargets.add('g_$groupId'));
     await VibeService.sendGroupMessage(
@@ -137,6 +137,7 @@ class _ForwardPostSheetState extends State<_ForwardPostSheet> {
       myId: widget.myId,
       myName: widget.myName,
       myPic: widget.myPic,
+      memberIds: memberIds,
       text: widget.postCaption,
       type: 'post',
       sharedPostId: widget.postId,
@@ -287,7 +288,12 @@ class _ForwardPostSheetState extends State<_ForwardPostSheet> {
                                           color: vibe.textPrimary)),
                                   trailing: _SendChip(
                                     sent: sent,
-                                    onTap: () => _sendToGroup(g.id),
+                                    onTap: () => _sendToGroup(
+                                      g.id,
+                                      ((data['members'] as List?) ?? [])
+                                          .map((e) => e.toString())
+                                          .toList(),
+                                    ),
                                   ),
                                 );
                               }),

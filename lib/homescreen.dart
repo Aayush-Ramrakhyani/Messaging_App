@@ -1,4 +1,6 @@
 // Vibe — Social & Messaging App
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +15,8 @@ import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/commentsscreen.dart';
+import 'package:my_project1/forward_post_sheet.dart';
+import 'package:my_project1/services/vibe_service.dart';
 import 'package:my_project1/stories_screen.dart';
 import 'package:my_project1/user_profile_screen.dart';
 import 'package:shimmer/shimmer.dart';
@@ -35,11 +39,43 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
   String _myProfilePic = '';
   Set<String> _friendIds = {};
   Set<String> _blockedIds = {};
+  Set<String> _savedPostIds = {};
+  StreamSubscription<DocumentSnapshot>? _myUserSub;
 
   @override
   void initState() {
     super.initState();
+    _listenCurrentUser();
     _loadCurrentUserAndFriends();
+  }
+
+  @override
+  void dispose() {
+    _myUserSub?.cancel();
+    super.dispose();
+  }
+
+  void _listenCurrentUser() {
+    if (_myId == null) return;
+    _myUserSub = FirebaseFirestore.instance
+        .collection('Users')
+        .doc(_myId)
+        .snapshots()
+        .listen((doc) {
+      if (!mounted || !doc.exists) return;
+      final data = doc.data();
+      if (data == null) return;
+      setState(() {
+        _myUsername = data['name'] as String? ?? _myUsername;
+        _myProfilePic = data['profilepic'] as String? ?? '';
+        _blockedIds = (data['blockedUsers'] as List<dynamic>? ?? [])
+            .map((e) => e.toString())
+            .toSet();
+        _savedPostIds = (data['savedPosts'] as List<dynamic>? ?? [])
+            .map((e) => e.toString())
+            .toSet();
+      });
+    }, onError: (_) {});
   }
 
   Future<void> _loadCurrentUserAndFriends() async {
@@ -68,16 +104,54 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
       final blocked = (data?['blockedUsers'] as List<dynamic>? ?? [])
           .map((e) => e.toString())
           .toSet();
+      final saved = (data?['savedPosts'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toSet();
       setState(() {
         _myUsername = data?['name'] as String? ?? _myUsername;
         _myProfilePic = data?['profilepic'] as String? ?? '';
         _blockedIds = blocked;
+        _savedPostIds = saved;
         _friendIds = {
           ...sent.docs.map((d) => d['receiver_id'] as String),
           ...recv.docs.map((d) => d['request_id'] as String),
         };
       });
     } catch (_) {}
+  }
+
+  Future<void> _toggleSave(String postId, bool currentlySaved) async {
+    if (_myId == null) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      if (currentlySaved) {
+        _savedPostIds.remove(postId);
+      } else {
+        _savedPostIds.add(postId);
+      }
+    });
+    try {
+      await VibeService.toggleSavePost(_myId, postId, currentlySaved);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(milliseconds: 1400),
+          content: Text(
+            currentlySaved ? 'Removed from Saved Posts' : 'Saved to bookmarks',
+          ),
+        ));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        if (currentlySaved) {
+          _savedPostIds.add(postId);
+        } else {
+          _savedPostIds.remove(postId);
+        }
+      });
+    }
   }
 
   Future<void> _toggleLike(String postId, List<dynamic> currentLikes,
@@ -376,6 +450,8 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                     final avatarHero = 'avatar_${uid}_${doc.id}';
                     final postHero = 'post_${doc.id}';
 
+                    final bool isSaved = _savedPostIds.contains(doc.id);
+
                     return _PostCard(
                       docId: doc.id,
                       uid: uid,
@@ -387,6 +463,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                       timestamp: timestamp,
                       likes: likes,
                       isLiked: isLiked,
+                      isSaved: isSaved,
                       myId: _myId ?? '',
                       avatarHeroTag: avatarHero,
                       postHeroTag: postHero,
@@ -395,6 +472,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                       onLikeTap: () => _toggleLike(doc.id, likes),
                       onDoubleTapLike: () =>
                           _toggleLike(doc.id, likes, onlyAdd: true),
+                      onSaveTap: () => _toggleSave(doc.id, isSaved),
                       onAvatarTap: () => Navigator.push(
                         context,
                         SlidePageRoute(
@@ -438,6 +516,7 @@ class _PostCard extends StatefulWidget {
   final Timestamp? timestamp;
   final List<dynamic> likes;
   final bool isLiked;
+  final bool isSaved;
   final String myId;
   final String myUsername;
   final String myProfilePic;
@@ -445,6 +524,7 @@ class _PostCard extends StatefulWidget {
   final String postHeroTag;
   final VoidCallback onLikeTap;
   final VoidCallback onDoubleTapLike;
+  final VoidCallback onSaveTap;
   final VoidCallback onAvatarTap;
   final VoidCallback onImageTap;
 
@@ -459,6 +539,7 @@ class _PostCard extends StatefulWidget {
     required this.timestamp,
     required this.likes,
     required this.isLiked,
+    required this.isSaved,
     required this.myId,
     required this.myUsername,
     required this.myProfilePic,
@@ -466,6 +547,7 @@ class _PostCard extends StatefulWidget {
     required this.postHeroTag,
     required this.onLikeTap,
     required this.onDoubleTapLike,
+    required this.onSaveTap,
     required this.onAvatarTap,
     required this.onImageTap,
   });
@@ -745,6 +827,44 @@ class _PostCardState extends State<_PostCard>
                       onPressed: _openComments,
                     );
                   },
+                ),
+                IconButton(
+                  tooltip: 'Forward to chat',
+                  icon: Icon(
+                    Icons.near_me_outlined,
+                    size: 20,
+                    color: vibe.textSecondary,
+                  ),
+                  onPressed: widget.myId.isEmpty
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          showForwardPostSheet(
+                            context,
+                            myId: widget.myId,
+                            myName: widget.myUsername,
+                            myPic: widget.myProfilePic,
+                            postId: widget.docId,
+                            postPic: widget.postPic,
+                            postCaption: widget.caption,
+                            postAuthor: widget.username,
+                          );
+                        },
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip:
+                      widget.isSaved ? 'Remove bookmark' : 'Save post',
+                  icon: Icon(
+                    widget.isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    size: 22,
+                    color: widget.isSaved
+                        ? vibe.gradientStart
+                        : vibe.textSecondary,
+                  ),
+                  onPressed: widget.myId.isEmpty ? null : widget.onSaveTap,
                 ),
               ],
             ),

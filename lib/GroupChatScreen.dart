@@ -505,8 +505,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                         dateStr.isNotEmpty && dateStr != previousDate;
                     previousDate = dateStr;
 
-                    final previewForReply =
-                        type == 'image' ? '📷 Photo' : text;
+                    final previewForReply = type == 'image'
+                        ? '📷 Photo'
+                        : (type == 'post' ? '📌 Shared post' : text);
                     final replySenderLabel = isMe ? 'You' : senderName;
 
                     return Column(
@@ -732,6 +733,38 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                                       ),
                                                     ),
                                                   ),
+                                                )
+                                              else if (type == 'post')
+                                                SharedPostBubble(
+                                                  authorName:
+                                                      msg['sharedPostAuthor']
+                                                              as String? ??
+                                                          '',
+                                                  caption:
+                                                      msg['sharedPostCaption']
+                                                              as String? ??
+                                                          text,
+                                                  imageUrl: msg['sharedPostPic']
+                                                          as String? ??
+                                                      '',
+                                                  isSentBubble: isMe,
+                                                  onTapImage: () {
+                                                    final pic =
+                                                        msg['sharedPostPic']
+                                                                as String? ??
+                                                            '';
+                                                    if (pic.isEmpty) return;
+                                                    Navigator.push(
+                                                      context,
+                                                      FadePageRoute(
+                                                        page: _GroupImageViewer(
+                                                          imageUrl: pic,
+                                                          heroTag:
+                                                              'gpost_${doc.id}',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
                                                 )
                                               else
                                                 HighlightedMessageText(

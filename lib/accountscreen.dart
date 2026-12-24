@@ -14,6 +14,7 @@ import 'package:my_project1/loginscreen.dart';
 import 'package:my_project1/main.dart';
 import 'package:my_project1/myfriends.dart';
 import 'package:my_project1/profilescreen.dart';
+import 'package:my_project1/saved_posts_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Settings screen — 3D profile hero card, live Signal/Telegram/iOS/Slate
@@ -580,6 +581,18 @@ class _AccountScreenState extends State<AccountScreen> {
                     SlidePageRoute(page: MyAllPostScreen(user: widget.user)),
                   ),
                 ),
+                if (widget.user != null)
+                  _tile(
+                    icon: Icons.bookmarks_outlined,
+                    title: 'Saved Posts',
+                    subtitle: 'View your bookmarked moments',
+                    onTap: () => Navigator.push(
+                      context,
+                      SlidePageRoute(
+                        page: SavedPostsScreen(myId: widget.user!.uid),
+                      ),
+                    ),
+                  ),
                 _tile(
                   icon: Icons.people_outlined,
                   title: 'Friend Requests',
