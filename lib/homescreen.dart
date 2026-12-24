@@ -40,6 +40,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
   Set<String> _friendIds = {};
   Set<String> _blockedIds = {};
   Set<String> _savedPostIds = {};
+  bool _friendsOnly = false;
   StreamSubscription<DocumentSnapshot>? _myUserSub;
 
   @override
@@ -217,12 +218,48 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
     );
   }
 
-  void _openFullImage(BuildContext context, String imageUrl, String heroTag) {
+  void _openFullImage(
+    BuildContext context,
+    List<String> images,
+    String heroTag, {
+    int initialIndex = 0,
+  }) {
+    if (images.isEmpty) return;
     Navigator.push(
       context,
       FadePageRoute(
-        page: _FullImageScreen(imageUrl: imageUrl, heroTag: heroTag),
+        page: _FullImageScreen(
+          images: images,
+          heroTag: heroTag,
+          initialIndex: initialIndex,
+        ),
       ),
+    );
+  }
+
+  Widget _buildTopFeedHeader() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_myId != null)
+          StoriesTray(
+            myId: _myId,
+            myName: _myUsername,
+            myPic: _myProfilePic,
+            friendIds: _friendIds,
+            blockedIds: _blockedIds,
+          ),
+        _buildOnlineStrip(),
+        FeedFilterBar(
+          friendsOnly: _friendsOnly,
+          friendCount: _friendIds.length,
+          onChanged: (value) {
+            HapticFeedback.selectionClick();
+            setState(() => _friendsOnly = value);
+          },
+        ),
+      ],
     );
   }
 
@@ -373,25 +410,43 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
           }
 
           final docs = snapshot.data?.docs ?? [];
-          if (docs.isEmpty) {
-            return Column(
-              children: [
-                if (_myId != null)
-                  StoriesTray(
-                    myId: _myId,
-                    myName: _myUsername,
-                    myPic: _myProfilePic,
-                    friendIds: _friendIds,
-                    blockedIds: _blockedIds,
+          final visibleDocs = docs.where((doc) {
+            final d = doc.data() as Map<String, dynamic>;
+            final uid = d['uid'] as String? ?? '';
+            if (_blockedIds.contains(uid)) return false;
+            if (_friendsOnly) {
+              return uid == _myId || _friendIds.contains(uid);
+            }
+            return true;
+          }).toList();
+
+          if (docs.isEmpty || visibleDocs.isEmpty) {
+            return RefreshIndicator(
+              color: vibe.gradientStart,
+              onRefresh: () async {
+                await _loadCurrentUserAndFriends();
+                await Future.delayed(const Duration(milliseconds: 350));
+              },
+              child: ListView(
+                padding: const EdgeInsets.only(top: 2, bottom: 100),
+                children: [
+                  _buildTopFeedHeader(),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 48),
+                    child: VibeEmptyState(
+                      icon: _friendsOnly
+                          ? Icons.people_outline_rounded
+                          : Icons.photo_library_outlined,
+                      title: _friendsOnly
+                          ? 'No friend posts yet'
+                          : 'No posts yet',
+                      subtitle: _friendsOnly
+                          ? 'Connect with friends or switch back to All Posts.'
+                          : 'Share the very first moment on Vibe!',
+                    ),
                   ),
-                const Expanded(
-                  child: VibeEmptyState(
-                    icon: Icons.photo_library_outlined,
-                    title: 'No posts yet',
-                    subtitle: 'Share the very first moment on Vibe!',
-                  ),
-                ),
-              ],
+                ],
+              ),
             );
           }
 
@@ -403,30 +458,16 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
             },
             child: ListView.builder(
               padding: const EdgeInsets.only(top: 2, bottom: 100),
-              itemCount: docs.length + 1,
+              itemCount: visibleDocs.length + 1,
               itemBuilder: (context, rawIndex) {
                 if (rawIndex == 0) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_myId != null)
-                        StoriesTray(
-                          myId: _myId,
-                          myName: _myUsername,
-                          myPic: _myProfilePic,
-                          friendIds: _friendIds,
-                          blockedIds: _blockedIds,
-                        ),
-                      _buildOnlineStrip(),
-                    ],
-                  );
+                  return _buildTopFeedHeader();
                 }
                 final index = rawIndex - 1;
-                final doc = docs[index];
+                final doc = visibleDocs[index];
                 final data = doc.data() as Map<String, dynamic>;
                 final uid = data['uid'] as String? ?? '';
-                final postPic = data['postpic'] as String? ?? '';
+                final postImages = resolvePostImages(data);
                 final caption = data['caption'] as String? ?? '';
                 final likes = (data['likes'] as List<dynamic>?) ?? [];
                 final timestamp = data['timestamp'] as Timestamp?;
@@ -458,7 +499,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                       username: username,
                       profilePic: profilePic,
                       isOnline: isOnline,
-                      postPic: postPic,
+                      postImages: postImages,
                       caption: caption,
                       timestamp: timestamp,
                       likes: likes,
@@ -483,8 +524,12 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                           ),
                         ),
                       ),
-                      onImageTap: () =>
-                          _openFullImage(context, postPic, postHero),
+                      onImageTap: (imgIndex) => _openFullImage(
+                        context,
+                        postImages,
+                        postHero,
+                        initialIndex: imgIndex,
+                      ),
                     )
                         .animate(
                             delay: Duration(
@@ -511,7 +556,7 @@ class _PostCard extends StatefulWidget {
   final String username;
   final String profilePic;
   final bool isOnline;
-  final String postPic;
+  final List<String> postImages;
   final String caption;
   final Timestamp? timestamp;
   final List<dynamic> likes;
@@ -526,7 +571,7 @@ class _PostCard extends StatefulWidget {
   final VoidCallback onDoubleTapLike;
   final VoidCallback onSaveTap;
   final VoidCallback onAvatarTap;
-  final VoidCallback onImageTap;
+  final ValueChanged<int> onImageTap;
 
   const _PostCard({
     required this.docId,
@@ -534,7 +579,7 @@ class _PostCard extends StatefulWidget {
     required this.username,
     required this.profilePic,
     required this.isOnline,
-    required this.postPic,
+    required this.postImages,
     required this.caption,
     required this.timestamp,
     required this.likes,
@@ -711,30 +756,20 @@ class _PostCardState extends State<_PostCard>
             ),
           ),
 
-          if (widget.postPic.isNotEmpty)
-            GestureDetector(
-              onTap: widget.onImageTap,
-              onDoubleTap: _onDoubleTapImage,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Hero(
-                    tag: widget.postHeroTag,
-                    child: Image.network(
-                      widget.postPic,
-                      width: double.infinity,
-                      height: 296,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 296,
-                        color: vibe.elevatedBg,
-                        child: Icon(Icons.broken_image_rounded,
-                            size: 60, color: vibe.textHint),
-                      ),
-                    ),
-                  ),
-                  if (_showBurst)
-                    AnimatedBuilder(
+          if (widget.postImages.isNotEmpty)
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                PostPhotoCarousel(
+                  images: widget.postImages,
+                  height: 296,
+                  heroTag: widget.postHeroTag,
+                  onTapImage: widget.onImageTap,
+                  onDoubleTap: _onDoubleTapImage,
+                ),
+                if (_showBurst)
+                  IgnorePointer(
+                    child: AnimatedBuilder(
                       animation: _burstController,
                       builder: (_, __) {
                         final t = _burstController.value;
@@ -762,8 +797,8 @@ class _PostCardState extends State<_PostCard>
                         );
                       },
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
 
           if (widget.caption.isNotEmpty)
@@ -845,7 +880,9 @@ class _PostCardState extends State<_PostCard>
                             myName: widget.myUsername,
                             myPic: widget.myProfilePic,
                             postId: widget.docId,
-                            postPic: widget.postPic,
+                            postPic: widget.postImages.isNotEmpty
+                                ? widget.postImages.first
+                                : '',
                             postCaption: widget.caption,
                             postAuthor: widget.username,
                           );
@@ -882,7 +919,7 @@ class _PostCardState extends State<_PostCard>
         : 'Just shared';
 
     return Container(
-      height: widget.postPic.isNotEmpty ? 408 : 190,
+      height: widget.postImages.isNotEmpty ? 408 : 190,
       decoration: BoxDecoration(
         color: vibe.cardBg,
         borderRadius: BorderRadius.circular(20),
@@ -1045,11 +1082,37 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _FullImageScreen extends StatelessWidget {
-  final String imageUrl;
+class _FullImageScreen extends StatefulWidget {
+  final List<String> images;
   final String heroTag;
+  final int initialIndex;
 
-  const _FullImageScreen({required this.imageUrl, required this.heroTag});
+  const _FullImageScreen({
+    required this.images,
+    required this.heroTag,
+    this.initialIndex = 0,
+  });
+
+  @override
+  State<_FullImageScreen> createState() => _FullImageScreenState();
+}
+
+class _FullImageScreenState extends State<_FullImageScreen> {
+  late final PageController _controller;
+  late int _current;
+
+  @override
+  void initState() {
+    super.initState();
+    _current = widget.initialIndex.clamp(0, widget.images.length - 1);
+    _controller = PageController(initialPage: _current);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1059,22 +1122,43 @@ class _FullImageScreen extends StatelessWidget {
         backgroundColor: Colors.black.withValues(alpha: 0.4),
         foregroundColor: Colors.white,
         elevation: 0,
+        title: widget.images.length > 1
+            ? Text(
+                '${_current + 1} / ${widget.images.length}',
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            : null,
       ),
       extendBodyBehindAppBar: true,
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 0.8,
-          maxScale: 4.0,
-          child: Hero(
-            tag: heroTag,
-            child: Image.network(
-              imageUrl,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.broken_image, color: Colors.white, size: 80),
+      body: PageView.builder(
+        controller: _controller,
+        itemCount: widget.images.length,
+        onPageChanged: (i) => setState(() => _current = i),
+        itemBuilder: (_, idx) {
+          final viewer = Center(
+            child: InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 4.0,
+              child: Image.network(
+                widget.images[idx],
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.broken_image,
+                  color: Colors.white,
+                  size: 80,
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+          if (idx == widget.initialIndex) {
+            return Hero(tag: widget.heroTag, child: viewer);
+          }
+          return viewer;
+        },
       ),
     );
   }

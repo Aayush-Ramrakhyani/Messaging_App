@@ -549,3 +549,292 @@ class _TypingDotsBubbleState extends State<TypingDotsBubble>
     );
   }
 }
+
+/// Normalizes a `MyPost` document into a list of image URLs, supporting both
+/// multi-photo `postPics` arrays and legacy single-photo `postpic` strings.
+List<String> resolvePostImages(Map<String, dynamic> data) {
+  final list = (data['postPics'] as List<dynamic>?)
+      ?.map((e) => e.toString().trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+  if (list != null && list.isNotEmpty) return list;
+
+  final single = (data['postpic'] as String? ?? '').trim();
+  if (single.isNotEmpty) return [single];
+  return const [];
+}
+
+/// Swipeable multi-photo carousel for feed posts, saved posts, and post history.
+/// Renders a single photo directly when `images.length == 1`, or a horizontal
+/// PageView with page count pill and animated dot indicators for 2+ photos.
+class PostPhotoCarousel extends StatefulWidget {
+  final List<String> images;
+  final double height;
+  final String? heroTag;
+  final ValueChanged<int>? onTapImage;
+  final VoidCallback? onDoubleTap;
+  final Widget Function(BuildContext context, String url)? imageBuilder;
+
+  const PostPhotoCarousel({
+    super.key,
+    required this.images,
+    this.height = 296,
+    this.heroTag,
+    this.onTapImage,
+    this.onDoubleTap,
+    this.imageBuilder,
+  });
+
+  @override
+  State<PostPhotoCarousel> createState() => _PostPhotoCarouselState();
+}
+
+class _PostPhotoCarouselState extends State<PostPhotoCarousel> {
+  final PageController _pageController = PageController();
+  int _currentIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildImage(BuildContext context, String url) {
+    if (widget.imageBuilder != null) {
+      return widget.imageBuilder!(context, url);
+    }
+    final vibe = context.vibe;
+    return Image.network(
+      url,
+      width: double.infinity,
+      height: widget.height,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(
+        height: widget.height,
+        color: vibe.elevatedBg,
+        child: Icon(Icons.broken_image_rounded,
+            size: 60, color: vibe.textHint),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.images.isEmpty) return const SizedBox.shrink();
+    final vibe = context.vibe;
+    final count = widget.images.length;
+
+    if (count == 1) {
+      final child = GestureDetector(
+        onTap: widget.onTapImage != null ? () => widget.onTapImage!(0) : null,
+        onDoubleTap: widget.onDoubleTap,
+        child: _buildImage(context, widget.images.first),
+      );
+      if (widget.heroTag != null) {
+        return Hero(tag: widget.heroTag!, child: child);
+      }
+      return child;
+    }
+
+    final safeIndex = _currentIndex.clamp(0, count - 1);
+
+    final slider = SizedBox(
+      height: widget.height,
+      width: double.infinity,
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _pageController,
+            physics: const BouncingScrollPhysics(),
+            itemCount: count,
+            onPageChanged: (i) => setState(() => _currentIndex = i),
+            itemBuilder: (context, index) => GestureDetector(
+              onTap: widget.onTapImage != null
+                  ? () => widget.onTapImage!(index)
+                  : null,
+              onDoubleTap: widget.onDoubleTap,
+              child: _buildImage(context, widget.images[index]),
+            ),
+          ),
+          Positioned(
+            top: 12,
+            right: 12,
+            child: IgnorePointer(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.58),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  '${safeIndex + 1}/$count',
+                  style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.only(bottom: 10, top: 18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.42),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(count, (i) {
+                    final active = i == safeIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: active ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        gradient: active ? vibe.primaryGradient : null,
+                        color: active
+                            ? null
+                            : Colors.white.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (widget.heroTag != null) {
+      return Hero(tag: widget.heroTag!, child: slider);
+    }
+    return slider;
+  }
+}
+
+/// Segmented pill toggle switching the social feed between All Posts and Friends Only.
+class FeedFilterBar extends StatelessWidget {
+  final bool friendsOnly;
+  final int friendCount;
+  final ValueChanged<bool> onChanged;
+
+  const FeedFilterBar({
+    super.key,
+    required this.friendsOnly,
+    required this.friendCount,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vibe = context.vibe;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: vibe.cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: vibe.glassBorder),
+          boxShadow: vibe.cardShadow,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _FilterPill(
+                label: 'All Posts',
+                icon: Icons.public_rounded,
+                selected: !friendsOnly,
+                onTap: () => onChanged(false),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _FilterPill(
+                label: friendCount > 0
+                    ? 'Friends Only ($friendCount)'
+                    : 'Friends Only',
+                icon: Icons.people_outline_rounded,
+                selected: friendsOnly,
+                onTap: () => onChanged(true),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vibe = context.vibe;
+
+    return GestureDetector(
+      onTap: selected ? null : onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+        decoration: BoxDecoration(
+          gradient: selected ? vibe.primaryGradient : null,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: selected ? Colors.white : vibe.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? Colors.white : vibe.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

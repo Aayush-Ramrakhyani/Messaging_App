@@ -359,4 +359,67 @@ void main() {
     expect(find.text('Morning espresso'), findsOneWidget);
     expect(tapped, isFalse);
   });
+
+  test('resolvePostImages supports multi-photo arrays and legacy single postpic',
+      () {
+    expect(
+      resolvePostImages({
+        'postPics': ['https://a.com/1.jpg', 'https://a.com/2.jpg'],
+        'postpic': 'https://a.com/1.jpg',
+      }),
+      ['https://a.com/1.jpg', 'https://a.com/2.jpg'],
+    );
+    expect(
+      resolvePostImages({'postpic': 'https://a.com/only.jpg'}),
+      ['https://a.com/only.jpg'],
+    );
+    expect(resolvePostImages({}), isEmpty);
+  });
+
+  testWidgets('PostPhotoCarousel swipes pages and FeedFilterBar toggles filter',
+      (WidgetTester tester) async {
+    bool friendsOnly = false;
+
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => MaterialApp(
+          theme: AppTheme.lightFor(VibePalette.solar),
+          home: Scaffold(
+            body: Column(
+              children: [
+                FeedFilterBar(
+                  friendsOnly: friendsOnly,
+                  friendCount: 4,
+                  onChanged: (v) => setState(() => friendsOnly = v),
+                ),
+                PostPhotoCarousel(
+                  images: const ['img_1', 'img_2', 'img_3'],
+                  height: 200,
+                  imageBuilder: (_, url) => Container(
+                    color: const Color(0xFFD97706),
+                    alignment: Alignment.center,
+                    child: Text(url),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('All Posts'), findsOneWidget);
+    expect(find.text('Friends Only (4)'), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
+    expect(find.text('img_1'), findsOneWidget);
+
+    await tester.tap(find.text('Friends Only (4)'));
+    await tester.pump();
+    expect(friendsOnly, isTrue);
+
+    await tester.drag(find.byType(PageView), const Offset(-550, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('2/3'), findsOneWidget);
+    expect(find.text('img_2'), findsOneWidget);
+  });
 }

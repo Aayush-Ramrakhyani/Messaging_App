@@ -35,14 +35,19 @@ class MyPostScreen extends StatefulWidget {
 }
 
 class _MyPostScreenState extends State<MyPostScreen> {
+  static const int _maxPhotos = 6;
+
   final _captionController = TextEditingController();
   final _picker = ImagePicker();
+  final PageController _previewController = PageController();
 
-  File? _pic;
+  final List<File> _newPics = [];
+  List<String> _existingPostPics = [];
+  int _previewPage = 0;
   String? username;
-  String? _existingPostPic;
   bool _isLoading = false;
   bool get _isEditMode => widget.document1 != null;
+  int get _totalPhotoCount => _existingPostPics.length + _newPics.length;
 
   @override
   void initState() {
@@ -54,6 +59,7 @@ class _MyPostScreenState extends State<MyPostScreen> {
   @override
   void dispose() {
     _captionController.dispose();
+    _previewController.dispose();
     super.dispose();
   }
 
@@ -75,15 +81,64 @@ class _MyPostScreenState extends State<MyPostScreen> {
       if (data != null) {
         setState(() {
           _captionController.text = data['caption'] as String? ?? '';
-          _existingPostPic = data['postpic'] as String?;
+          _existingPostPics = resolvePostImages(data);
         });
       }
     }
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    final picked = await _picker.pickImage(source: source, imageQuality: 80);
-    if (picked != null) setState(() => _pic = File(picked.path));
+  Future<void> _pickFromGallery() async {
+    final remaining = _maxPhotos - _totalPhotoCount;
+    if (remaining <= 0) {
+      _showMaxLimitSnack();
+      return;
+    }
+    final picked = await _picker.pickMultiImage(imageQuality: 80);
+    if (picked.isEmpty || !mounted) return;
+    final added = picked.take(remaining).map((xf) => File(xf.path)).toList();
+    setState(() {
+      _newPics.addAll(added);
+      _previewPage = _totalPhotoCount - 1;
+    });
+    if (picked.length > remaining) {
+      _showMaxLimitSnack();
+    }
+  }
+
+  Future<void> _pickFromCamera() async {
+    if (_totalPhotoCount >= _maxPhotos) {
+      _showMaxLimitSnack();
+      return;
+    }
+    final picked =
+        await _picker.pickImage(source: ImageSource.camera, imageQuality: 80);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _newPics.add(File(picked.path));
+      _previewPage = _totalPhotoCount - 1;
+    });
+  }
+
+  void _showMaxLimitSnack() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      behavior: SnackBarBehavior.floating,
+      content: Text('Maximum $_maxPhotos photos per post.'),
+    ));
+  }
+
+  void _removePhotoAt(int index) {
+    setState(() {
+      if (index < _existingPostPics.length) {
+        _existingPostPics.removeAt(index);
+      } else {
+        _newPics.removeAt(index - _existingPostPics.length);
+      }
+      if (_totalPhotoCount == 0) {
+        _previewPage = 0;
+      } else if (_previewPage >= _totalPhotoCount) {
+        _previewPage = _totalPhotoCount - 1;
+      }
+    });
   }
 
   void _showSourcePicker() {
@@ -112,12 +167,15 @@ class _MyPostScreenState extends State<MyPostScreen> {
               ListTile(
                 leading: Icon(Icons.photo_library_rounded,
                     color: vibe.gradientStart),
-                title: Text('Choose from Gallery',
+                title: Text('Choose Photos from Gallery',
                     style: GoogleFonts.inter(
                         fontWeight: FontWeight.w500, color: vibe.textPrimary)),
+                subtitle: Text('Select up to $_maxPhotos photos',
+                    style: GoogleFonts.inter(
+                        fontSize: 12, color: vibe.textSecondary)),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _pickImage(ImageSource.gallery);
+                  _pickFromGallery();
                 },
               ),
               ListTile(
@@ -128,7 +186,7 @@ class _MyPostScreenState extends State<MyPostScreen> {
                         fontWeight: FontWeight.w500, color: vibe.textPrimary)),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _pickImage(ImageSource.camera);
+                  _pickFromCamera();
                 },
               ),
             ],
@@ -139,11 +197,11 @@ class _MyPostScreenState extends State<MyPostScreen> {
   }
 
   Future<void> _uploadPost() async {
-    if (_pic == null && !_isEditMode) {
+    if (_totalPhotoCount == 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.error,
-        content: Text('Please select an image.',
+        content: Text('Please select at least one photo.',
             style: TextStyle(color: Colors.white)),
       ));
       return;
@@ -160,21 +218,27 @@ class _MyPostScreenState extends State<MyPostScreen> {
 
     setState(() => _isLoading = true);
     try {
-      String? imageURL = _existingPostPic;
-      if (_pic != null) {
-        final docId = _isEditMode
-            ? widget.document1!
-            : DateTime.now().millisecondsSinceEpoch.toString();
-        final ref = FirebaseStorage.instance.ref().child('post').child(docId);
-        await ref.putFile(_pic!);
-        imageURL = await ref.getDownloadURL();
+      final batchId = _isEditMode
+          ? widget.document1!
+          : DateTime.now().millisecondsSinceEpoch.toString();
+      final uploadedUrls = <String>[];
+      for (int i = 0; i < _newPics.length; i++) {
+        final ref = FirebaseStorage.instance
+            .ref()
+            .child('post')
+            .child('${batchId}_${i}_${DateTime.now().microsecondsSinceEpoch}');
+        await ref.putFile(_newPics[i]);
+        uploadedUrls.add(await ref.getDownloadURL());
       }
+
+      final allUrls = [..._existingPostPics, ...uploadedUrls];
 
       final postData = {
         'uid': widget.user!.uid,
         'username': username ?? '',
         'caption': _captionController.text.trim(),
-        'postpic': imageURL ?? '',
+        'postpic': allUrls.first,
+        'postPics': allUrls,
       };
 
       if (_isEditMode) {
@@ -209,25 +273,28 @@ class _MyPostScreenState extends State<MyPostScreen> {
     }
   }
 
+  Widget _buildMediaAt(int index, {BoxFit fit = BoxFit.cover}) {
+    if (index < _existingPostPics.length) {
+      return Image.network(
+        _existingPostPics[index],
+        width: double.infinity,
+        fit: fit,
+        errorBuilder: (_, __, ___) => _imagePlaceholder(context),
+      );
+    }
+    return Image.file(
+      _newPics[index - _existingPostPics.length],
+      width: double.infinity,
+      fit: fit,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vibe = context.vibe;
     final showBack = widget.showBackButton ?? _isEditMode;
-    final hasImage = _pic != null || (_existingPostPic?.isNotEmpty == true);
-
-    Widget imagePreview;
-    if (_pic != null) {
-      imagePreview = Image.file(_pic!, width: double.infinity, fit: BoxFit.cover);
-    } else if (_existingPostPic?.isNotEmpty == true) {
-      imagePreview = Image.network(
-        _existingPostPic!,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _imagePlaceholder(context),
-      );
-    } else {
-      imagePreview = _imagePlaceholder(context);
-    }
+    final hasImage = _totalPhotoCount > 0;
+    final safePage = hasImage ? _previewPage.clamp(0, _totalPhotoCount - 1) : 0;
 
     return Scaffold(
       backgroundColor: vibe.scaffoldBg,
@@ -236,8 +303,8 @@ class _MyPostScreenState extends State<MyPostScreen> {
           VibeHeader(
             title: _isEditMode ? 'Edit Post' : 'Create Post',
             subtitle: _isEditMode
-                ? 'Update your caption or photo'
-                : 'Share a moment with your friends',
+                ? 'Update your caption or photos'
+                : 'Share photos or a carousel with friends',
             showBack: showBack,
             onBack: () => Navigator.pop(context),
           ),
@@ -253,7 +320,7 @@ class _MyPostScreenState extends State<MyPostScreen> {
                     maxTilt: 0.035,
                     borderRadius: BorderRadius.circular(20),
                     child: GestureDetector(
-                      onTap: _showSourcePicker,
+                      onTap: !hasImage ? _showSourcePicker : null,
                       child: Container(
                         height: 256,
                         width: double.infinity,
@@ -272,33 +339,68 @@ class _MyPostScreenState extends State<MyPostScreen> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            imagePreview,
+                            if (!hasImage)
+                              _imagePlaceholder(context)
+                            else
+                              PageView.builder(
+                                controller: _previewController,
+                                itemCount: _totalPhotoCount,
+                                onPageChanged: (i) =>
+                                    setState(() => _previewPage = i),
+                                itemBuilder: (_, i) => _buildMediaAt(i),
+                              ),
+                            if (_totalPhotoCount > 1)
+                              Positioned(
+                                top: 12,
+                                right: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Text(
+                                    '${safePage + 1}/$_totalPhotoCount',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (hasImage)
                               Positioned(
                                 right: 12,
                                 bottom: 12,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.edit_rounded,
-                                          color: Colors.white, size: 15),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        'Change',
-                                        style: GoogleFonts.inter(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
+                                child: GestureDetector(
+                                  onTap: _showSourcePicker,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.62),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.add_a_photo_rounded,
+                                            color: Colors.white, size: 15),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          _totalPhotoCount < _maxPhotos
+                                              ? 'Add Photos'
+                                              : 'Full (6/6)',
+                                          style: GoogleFonts.inter(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -307,6 +409,91 @@ class _MyPostScreenState extends State<MyPostScreen> {
                       ),
                     ),
                   ).animate().fadeIn(delay: 90.ms).slideY(begin: 0.08),
+                  if (hasImage) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 66,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _totalPhotoCount +
+                            (_totalPhotoCount < _maxPhotos ? 1 : 0),
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (_, idx) {
+                          if (idx == _totalPhotoCount) {
+                            return GestureDetector(
+                              onTap: _showSourcePicker,
+                              child: Container(
+                                width: 66,
+                                decoration: BoxDecoration(
+                                  color: vibe.gradientStart
+                                      .withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: vibe.gradientStart
+                                        .withValues(alpha: 0.4),
+                                  ),
+                                ),
+                                child: Icon(Icons.add_rounded,
+                                    color: vibe.gradientStart, size: 26),
+                              ),
+                            );
+                          }
+                          final selected = idx == safePage;
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              GestureDetector(
+                                onTap: () {
+                                  setState(() => _previewPage = idx);
+                                  if (_previewController.hasClients) {
+                                    _previewController.animateToPage(
+                                      idx,
+                                      duration:
+                                          const Duration(milliseconds: 220),
+                                      curve: Curves.easeOut,
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  width: 66,
+                                  height: 66,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: selected
+                                          ? vibe.gradientStart
+                                          : vibe.border,
+                                      width: selected ? 2 : 1,
+                                    ),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: _buildMediaAt(idx),
+                                ),
+                              ),
+                              Positioned(
+                                top: 3,
+                                right: 3,
+                                child: GestureDetector(
+                                  onTap: () => _removePhotoAt(idx),
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.7),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.close_rounded,
+                                        size: 13, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Container(
                     decoration: BoxDecoration(

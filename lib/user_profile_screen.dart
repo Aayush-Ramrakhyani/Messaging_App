@@ -376,14 +376,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     itemBuilder: (context, idx) {
                                       final pd = posts[idx].data()
                                           as Map<String, dynamic>;
-                                      final img = pd['postpic'] as String? ?? '';
+                                      final imgs = resolvePostImages(pd);
+                                      final img =
+                                          imgs.isNotEmpty ? imgs.first : '';
                                       return GestureDetector(
-                                        onTap: img.isNotEmpty
+                                        onTap: imgs.isNotEmpty
                                             ? () => Navigator.push(
                                                   context,
                                                   FadePageRoute(
                                                     page: _ProfileImagePreview(
-                                                      imageUrl: img,
+                                                      images: imgs,
                                                       caption: pd['caption']
                                                               as String? ??
                                                           '',
@@ -391,17 +393,43 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                                   ),
                                                 )
                                             : null,
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          child: img.isNotEmpty
-                                              ? Image.network(img,
-                                                  fit: BoxFit.cover)
-                                              : Container(
-                                                  color: vibe.elevatedBg,
-                                                  child: Icon(Icons.image,
-                                                      color: vibe.textHint),
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              child: img.isNotEmpty
+                                                  ? Image.network(img,
+                                                      fit: BoxFit.cover)
+                                                  : Container(
+                                                      color: vibe.elevatedBg,
+                                                      child: Icon(Icons.image,
+                                                          color: vibe.textHint),
+                                                    ),
+                                            ),
+                                            if (imgs.length > 1)
+                                              Positioned(
+                                                top: 6,
+                                                right: 6,
+                                                child: Container(
+                                                  padding:
+                                                      const EdgeInsets.all(3),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.black
+                                                        .withValues(alpha: 0.55),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            6),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.collections_rounded,
+                                                    size: 13,
+                                                    color: Colors.white,
+                                                  ),
                                                 ),
+                                              ),
+                                          ],
                                         ),
                                       );
                                     },
@@ -423,11 +451,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 }
 
-class _ProfileImagePreview extends StatelessWidget {
-  final String imageUrl;
+class _ProfileImagePreview extends StatefulWidget {
+  final List<String> images;
   final String caption;
 
-  const _ProfileImagePreview({required this.imageUrl, required this.caption});
+  const _ProfileImagePreview({required this.images, required this.caption});
+
+  @override
+  State<_ProfileImagePreview> createState() => _ProfileImagePreviewState();
+}
+
+class _ProfileImagePreviewState extends State<_ProfileImagePreview> {
+  int _page = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -437,19 +472,32 @@ class _ProfileImagePreview extends StatelessWidget {
         backgroundColor: Colors.black.withValues(alpha: 0.4),
         foregroundColor: Colors.white,
         elevation: 0,
+        title: widget.images.length > 1
+            ? Text(
+                '${_page + 1} / ${widget.images.length}',
+                style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600),
+              )
+            : null,
       ),
       extendBodyBehindAppBar: true,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Center(
-            child: InteractiveViewer(
-              minScale: 0.8,
-              maxScale: 4.0,
-              child: Image.network(imageUrl, fit: BoxFit.contain),
+          PageView.builder(
+            itemCount: widget.images.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (_, idx) => Center(
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 4.0,
+                child: Image.network(widget.images[idx], fit: BoxFit.contain),
+              ),
             ),
           ),
-          if (caption.isNotEmpty)
+          if (widget.caption.isNotEmpty)
             Positioned(
               left: 16,
               right: 16,
@@ -461,7 +509,7 @@ class _ProfileImagePreview extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  caption,
+                  widget.caption,
                   style: const TextStyle(color: Colors.white, fontSize: 13.5),
                 ),
               ),

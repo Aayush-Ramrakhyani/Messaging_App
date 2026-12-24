@@ -142,7 +142,7 @@ class _MyAllPostScreenState extends State<MyAllPostScreen> {
                   itemBuilder: (context, index) {
                     final doc = docs[index];
                     final data = doc.data() as Map<String, dynamic>;
-                    final postPic = data['postpic'] as String? ?? '';
+                    final postImages = resolvePostImages(data);
                     final caption = data['caption'] as String? ?? '';
                     final uname =
                         data['username'] as String? ?? _username ?? 'Me';
@@ -153,7 +153,7 @@ class _MyAllPostScreenState extends State<MyAllPostScreen> {
                       docId: doc.id,
                       username: uname,
                       profilePic: _profilePic,
-                      postPic: postPic,
+                      postImages: postImages,
                       caption: caption,
                       likesCount: likes.length,
                       timestamp: ts,
@@ -189,7 +189,7 @@ class _MyPostCard extends StatefulWidget {
   final String docId;
   final String username;
   final String profilePic;
-  final String postPic;
+  final List<String> postImages;
   final String caption;
   final int likesCount;
   final Timestamp? timestamp;
@@ -200,7 +200,7 @@ class _MyPostCard extends StatefulWidget {
     required this.docId,
     required this.username,
     required this.profilePic,
-    required this.postPic,
+    required this.postImages,
     required this.caption,
     required this.likesCount,
     required this.timestamp,
@@ -326,18 +326,10 @@ class _MyPostCardState extends State<_MyPostCard> {
               ],
             ),
           ),
-          if (widget.postPic.isNotEmpty)
-            Image.network(
-              widget.postPic,
-              width: double.infinity,
+          if (widget.postImages.isNotEmpty)
+            PostPhotoCarousel(
+              images: widget.postImages,
               height: 260,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 260,
-                color: vibe.elevatedBg,
-                child: Icon(Icons.broken_image_rounded,
-                    size: 60, color: vibe.textHint),
-              ),
             ),
           if (widget.caption.isNotEmpty)
             Padding(
@@ -364,7 +356,7 @@ class _MyPostCardState extends State<_MyPostCard> {
         : 'Recently posted';
 
     return Container(
-      height: widget.postPic.isNotEmpty ? 370 : 185,
+      height: widget.postImages.isNotEmpty ? 370 : 185,
       decoration: BoxDecoration(
         color: vibe.cardBg,
         borderRadius: BorderRadius.circular(20),

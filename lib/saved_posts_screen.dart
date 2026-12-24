@@ -162,7 +162,8 @@ class _SavedPostItem extends StatelessWidget {
 
         final data = snap.data!.data() as Map<String, dynamic>;
         final uid = data['uid'] as String? ?? '';
-        final postPic = data['postpic'] as String? ?? '';
+        final postImages = resolvePostImages(data);
+        final postPic = postImages.isNotEmpty ? postImages.first : '';
         final caption = data['caption'] as String? ?? '';
         final fallbackName = data['username'] as String? ?? 'Vibe User';
         final timestamp = data['timestamp'] as Timestamp?;
@@ -254,18 +255,10 @@ class _SavedPostItem extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (postPic.isNotEmpty)
-                    Image.network(
-                      postPic,
-                      width: double.infinity,
+                  if (postImages.isNotEmpty)
+                    PostPhotoCarousel(
+                      images: postImages,
                       height: 240,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 180,
-                        color: vibe.elevatedBg,
-                        child: Icon(Icons.broken_image_rounded,
-                            size: 48, color: vibe.textHint),
-                      ),
                     ),
                   if (caption.isNotEmpty)
                     Padding(
