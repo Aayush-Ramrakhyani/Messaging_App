@@ -323,6 +323,43 @@ class VibeService {
     });
   }
 
+  static Future<void> toggleGroupAdmin(
+      String groupId, String memberId, bool isCurrentlyAdmin) async {
+    await _db.collection('groups').doc(groupId).update({
+      'admins': isCurrentlyAdmin
+          ? FieldValue.arrayRemove([memberId])
+          : FieldValue.arrayUnion([memberId]),
+    });
+  }
+
+  /// Leaves a group cleanly; transfers ownership if the creator leaves and
+  /// other members remain, or deletes the group document if it is empty.
+  static Future<void> leaveGroup(String groupId, String myId) async {
+    final ref = _db.collection('groups').doc(groupId);
+    final snap = await ref.get();
+    final data = snap.data();
+    if (data == null) return;
+
+    final members = List<String>.from((data['members'] as List?) ?? [])
+      ..remove(myId);
+    if (members.isEmpty) {
+      await ref.delete();
+      return;
+    }
+
+    final admins = List<String>.from((data['admins'] as List?) ?? [])
+      ..remove(myId);
+    final createdBy = data['createdBy'] as String? ?? '';
+    final updates = <String, dynamic>{
+      'members': members,
+      'admins': admins.isEmpty ? [members.first] : admins,
+    };
+    if (createdBy == myId) {
+      updates['createdBy'] = admins.isNotEmpty ? admins.first : members.first;
+    }
+    await ref.update(updates);
+  }
+
   // ── Stories (24-Hour Moments) ───────────────────────────────────────────
 
   static Future<void> createStory({

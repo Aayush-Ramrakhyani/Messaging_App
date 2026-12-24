@@ -12,6 +12,7 @@ import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
+import 'package:my_project1/group_info_screen.dart';
 import 'package:my_project1/services/vibe_service.dart';
 
 /// Group chat screen with sequential message grouping, read receipts,
@@ -227,29 +228,125 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       backgroundColor: vibe.scaffoldBg,
       body: Column(
         children: [
-          VibeHeader(
-            title: widget.groupName,
-            subtitle: 'Group conversation',
-            leading: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Center(
-                child: Text(
-                  widget.groupName.isNotEmpty
-                      ? widget.groupName[0].toUpperCase()
-                      : 'G',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+          StreamBuilder<DocumentSnapshot>(
+            stream: _firestore
+                .collection('groups')
+                .doc(widget.groupId)
+                .snapshots(),
+            builder: (context, gSnap) {
+              final gData = gSnap.data?.data() as Map<String, dynamic>?;
+              final liveName =
+                  gData?['name'] as String? ?? widget.groupName;
+              final members =
+                  List<String>.from((gData?['members'] as List?) ?? []);
+              final mutedBy =
+                  List<String>.from((gData?['mutedBy'] as List?) ?? []);
+              final isMuted = mutedBy.contains(widget.myId);
+              final pinnedText = gData?['pinnedMessageText'] as String?;
+              final pinnedSender = gData?['pinnedMessageSender'] as String?;
+              final subtitle = members.isNotEmpty
+                  ? '${members.length} members${isMuted ? " · Muted" : ""}'
+                  : 'Group conversation';
+
+              void openInfo() => Navigator.push(
+                    context,
+                    SlidePageRoute(
+                      page: GroupInfoScreen(
+                        groupId: widget.groupId,
+                        initialGroupName: liveName,
+                        myId: widget.myId,
+                      ),
+                    ),
+                  );
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  VibeHeader(
+                    title: liveName,
+                    subtitle: subtitle,
+                    leading: GestureDetector(
+                      onTap: openInfo,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Center(
+                          child: Text(
+                            liveName.isNotEmpty
+                                ? liveName[0].toUpperCase()
+                                : 'G',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    actions: [
+                      IconButton(
+                        tooltip: 'Group Info',
+                        icon: const Icon(Icons.info_outline_rounded,
+                            color: Colors.white),
+                        onPressed: openInfo,
+                      ),
+                    ],
                   ),
-                ),
-              ),
-            ),
+                  if (pinnedText != null && pinnedText.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                      decoration: BoxDecoration(
+                        color: vibe.cardBg,
+                        border: Border(bottom: BorderSide(color: vibe.divider)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.push_pin_rounded,
+                              size: 16, color: vibe.gradientStart),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pinned · ${pinnedSender ?? "Message"}',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: vibe.gradientStart,
+                                  ),
+                                ),
+                                Text(
+                                  pinnedText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12.5,
+                                    color: vibe.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Unpin',
+                            icon: Icon(Icons.close_rounded,
+                                size: 17, color: vibe.textSecondary),
+                            onPressed: () => VibeService.pinGroupMessage(
+                              groupId: widget.groupId,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
 
           Expanded(
@@ -430,6 +527,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                                   VibeService.unsendMessage(
                                                 docRef: doc.reference,
                                                 isGroup: true,
+                                              ),
+                                              onPin: () =>
+                                                  VibeService.pinGroupMessage(
+                                                groupId: widget.groupId,
+                                                messageId: doc.id,
+                                                previewText: previewForReply,
+                                                senderName: replySenderLabel,
                                               ),
                                             ),
                                     child: Column(

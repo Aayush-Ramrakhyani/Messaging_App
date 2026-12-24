@@ -141,6 +141,9 @@ class _GroupListScreenState extends State<GroupListScreen> {
                     final lastTime = data['lastMessageTime'] as Timestamp?;
                     final memberCount =
                         (data['members'] as List?)?.length ?? 0;
+                    final mutedBy =
+                        List<String>.from((data['mutedBy'] as List?) ?? []);
+                    final isMuted = mutedBy.contains(widget.user!.uid);
                     final unreadMap = (data['unreadCounts'] as Map?) ?? {};
                     final unreadCount =
                         (unreadMap[widget.user!.uid] as num?)?.toInt() ?? 0;
@@ -244,6 +247,14 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                               ),
                                             ),
                                           ),
+                                          if (isMuted) ...[
+                                            const SizedBox(width: 6),
+                                            Icon(
+                                              Icons.notifications_off_outlined,
+                                              size: 14,
+                                              color: vibe.textHint,
+                                            ),
+                                          ],
                                           if (unreadCount > 0) ...[
                                             const SizedBox(width: 8),
                                             Container(

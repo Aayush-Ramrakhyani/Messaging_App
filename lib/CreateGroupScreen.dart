@@ -104,6 +104,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       await _firestore.collection('groups').add({
         'name': name,
         'createdBy': widget.myId,
+        'admins': [widget.myId],
         'members': [widget.myId, ..._selectedIds],
         'lastMessage': '${widget.myName} created the group',
         'lastMessageTime': FieldValue.serverTimestamp(),
