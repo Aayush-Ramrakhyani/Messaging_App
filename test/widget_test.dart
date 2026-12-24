@@ -9,6 +9,7 @@ import 'package:my_project1/Custom_Widget/textfield.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
+import 'package:my_project1/commentsscreen.dart';
 import 'package:my_project1/services/vibe_service.dart';
 import 'package:my_project1/stories_screen.dart';
 
@@ -421,5 +422,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2/3'), findsOneWidget);
     expect(find.text('img_2'), findsOneWidget);
+  });
+
+  test('groupCommentsIntoThreads attaches replies under parent comments', () {
+    final grouped = groupCommentsIntoThreads(const [
+      CommentEntry(
+          id: 'c1', uid: 'u1', username: 'Ava', profilePic: '', text: 'Nice!'),
+      CommentEntry(
+          id: 'c2',
+          uid: 'u2',
+          username: 'Ben',
+          profilePic: '',
+          text: 'Thanks!',
+          parentId: 'c1',
+          replyToUsername: 'Ava'),
+      CommentEntry(
+          id: 'c3',
+          uid: 'u3',
+          username: 'Kai',
+          profilePic: '',
+          text: 'Standalone',
+          parentId: 'deleted_parent'),
+    ]);
+
+    expect(grouped.length, 2);
+    expect(grouped[0].root.id, 'c1');
+    expect(grouped[0].replies.map((r) => r.id).toList(), ['c2']);
+    expect(grouped[1].root.id, 'c3');
+    expect(grouped[1].replies, isEmpty);
+  });
+
+  testWidgets('CommentTile triggers like and reply callbacks for comments & replies',
+      (WidgetTester tester) async {
+    bool liked = false;
+    bool replied = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightFor(VibePalette.solar),
+        home: Scaffold(
+          body: Column(
+            children: [
+              CommentTile(
+                entry: const CommentEntry(
+                  id: 'c1',
+                  uid: 'u1',
+                  username: 'Ava',
+                  profilePic: '',
+                  text: 'Love this view!',
+                  likes: ['u2', 'u3'],
+                ),
+                isReply: false,
+                isLiked: true,
+                onLike: () => liked = true,
+                onReply: () => replied = true,
+              ),
+              CommentTile(
+                entry: const CommentEntry(
+                  id: 'r1',
+                  uid: 'u2',
+                  username: 'Ben',
+                  profilePic: '',
+                  text: 'Same here!',
+                  parentId: 'c1',
+                  replyToUsername: 'Ava',
+                ),
+                isReply: true,
+                isLiked: false,
+                onLike: () {},
+                onReply: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Love this view!', findRichText: true), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(
+      find.textContaining('Same here!', findRichText: true),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('2'));
+    await tester.pump();
+    expect(liked, isTrue);
+
+    await tester.tap(find.text('Reply').first);
+    await tester.pump();
+    expect(replied, isTrue);
   });
 }
