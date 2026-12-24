@@ -13,6 +13,8 @@ import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/commentsscreen.dart';
+import 'package:my_project1/stories_screen.dart';
+import 'package:my_project1/user_profile_screen.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Social feed — streams all posts ordered by timestamp (newest first).
@@ -32,6 +34,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
       FirebaseAuth.instance.currentUser?.displayName ?? '';
   String _myProfilePic = '';
   Set<String> _friendIds = {};
+  Set<String> _blockedIds = {};
 
   @override
   void initState() {
@@ -62,9 +65,13 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
       final recv = results[2] as QuerySnapshot;
 
       final data = userDoc.data() as Map<String, dynamic>?;
+      final blocked = (data?['blockedUsers'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toSet();
       setState(() {
         _myUsername = data?['name'] as String? ?? _myUsername;
         _myProfilePic = data?['profilepic'] as String? ?? '';
+        _blockedIds = blocked;
         _friendIds = {
           ...sent.docs.map((d) => d['receiver_id'] as String),
           ...recv.docs.map((d) => d['request_id'] as String),
@@ -156,7 +163,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
         if (!snap.hasData) return const SizedBox.shrink();
         final onlineFriends = snap.data!.docs.where((d) {
           final uid = d.id;
-          if (uid == _myId) return false;
+          if (uid == _myId || _blockedIds.contains(uid)) return false;
           return _friendIds.isEmpty || _friendIds.contains(uid);
         }).toList();
 
@@ -293,10 +300,24 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
 
           final docs = snapshot.data?.docs ?? [];
           if (docs.isEmpty) {
-            return const VibeEmptyState(
-              icon: Icons.photo_library_outlined,
-              title: 'No posts yet',
-              subtitle: 'Share the very first moment on Vibe!',
+            return Column(
+              children: [
+                if (_myId != null)
+                  StoriesTray(
+                    myId: _myId,
+                    myName: _myUsername,
+                    myPic: _myProfilePic,
+                    friendIds: _friendIds,
+                    blockedIds: _blockedIds,
+                  ),
+                const Expanded(
+                  child: VibeEmptyState(
+                    icon: Icons.photo_library_outlined,
+                    title: 'No posts yet',
+                    subtitle: 'Share the very first moment on Vibe!',
+                  ),
+                ),
+              ],
             );
           }
 
@@ -311,7 +332,21 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
               itemCount: docs.length + 1,
               itemBuilder: (context, rawIndex) {
                 if (rawIndex == 0) {
-                  return _buildOnlineStrip();
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_myId != null)
+                        StoriesTray(
+                          myId: _myId,
+                          myName: _myUsername,
+                          myPic: _myProfilePic,
+                          friendIds: _friendIds,
+                          blockedIds: _blockedIds,
+                        ),
+                      _buildOnlineStrip(),
+                    ],
+                  );
                 }
                 final index = rawIndex - 1;
                 final doc = docs[index];
@@ -360,8 +395,16 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                       onLikeTap: () => _toggleLike(doc.id, likes),
                       onDoubleTapLike: () =>
                           _toggleLike(doc.id, likes, onlyAdd: true),
-                      onAvatarTap: () =>
-                          _openFullImage(context, profilePic, avatarHero),
+                      onAvatarTap: () => Navigator.push(
+                        context,
+                        SlidePageRoute(
+                          page: UserProfileScreen(
+                            userId: uid,
+                            initialName: username,
+                            initialPic: profilePic,
+                          ),
+                        ),
+                      ),
                       onImageTap: () =>
                           _openFullImage(context, postPic, postHero),
                     )
@@ -543,30 +586,34 @@ class _PostCardState extends State<_PostCard>
                   showRing: true,
                   isOnline: widget.isOnline,
                   heroTag: widget.avatarHeroTag,
-                  onTap: widget.profilePic.isNotEmpty ? widget.onAvatarTap : null,
+                  onTap: widget.uid.isNotEmpty ? widget.onAvatarTap : null,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.username,
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: vibe.textPrimary,
-                        ),
-                      ),
-                      if (relTime.isNotEmpty)
+                  child: GestureDetector(
+                    onTap: widget.uid.isNotEmpty ? widget.onAvatarTap : null,
+                    behavior: HitTestBehavior.opaque,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          relTime,
+                          widget.username,
                           style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: vibe.textSecondary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: vibe.textPrimary,
                           ),
                         ),
-                    ],
+                        if (relTime.isNotEmpty)
+                          Text(
+                            relTime,
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              color: vibe.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 IconButton(

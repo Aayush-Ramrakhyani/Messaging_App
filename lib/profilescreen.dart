@@ -30,6 +30,7 @@ class MyProfileScreen extends StatefulWidget {
 class _MyProfileScreenState extends State<MyProfileScreen> {
   final _emailController = TextEditingController();
   final _usernameController = TextEditingController();
+  final _bioController = TextEditingController();
   final _picker = ImagePicker();
 
   String? username;
@@ -47,6 +48,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   void dispose() {
     _emailController.dispose();
     _usernameController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
@@ -61,6 +63,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       setState(() {
         _usernameController.text = data?['name'] as String? ?? '';
         _emailController.text = data?['email'] as String? ?? '';
+        _bioController.text = data?['bio'] as String? ?? '';
         username = data?['name'] as String?;
         _currentProfilePic = data?['profilepic'] as String?;
       });
@@ -100,7 +103,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       await FirebaseFirestore.instance
           .collection('Users')
           .doc(widget.user!.uid)
-          .update({'name': newName, 'profilepic': picUrl ?? ''});
+          .update({
+        'name': newName,
+        'bio': _bioController.text.trim(),
+        'profilepic': picUrl ?? '',
+      });
       await widget.user?.updateDisplayName(newName);
 
       if (!mounted) return;
@@ -233,6 +240,13 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                               controller: _usernameController,
                               hintText: 'Username',
                               prefixIcon: Icons.person_outlined,
+                            ),
+                            const SizedBox(height: 14),
+                            AppTextField(
+                              controller: _bioController,
+                              hintText: 'Bio (tell friends about yourself)',
+                              prefixIcon: Icons.info_outline_rounded,
+                              maxLines: 3,
                             ),
                             const SizedBox(height: 24),
                             GradientButton(

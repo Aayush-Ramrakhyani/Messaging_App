@@ -15,6 +15,7 @@ import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/services/vibe_service.dart';
 import 'package:my_project1/shared_media_screen.dart';
+import 'package:my_project1/user_profile_screen.dart';
 
 /// Real-time 1-to-1 chat screen modeled on Signal / Telegram / iMessage.
 /// Features: live friend online/last-seen header, real read receipts,
@@ -254,6 +255,16 @@ class _ChatScreenState extends State<ChatScreen> {
                   name: widget.friendName,
                   radius: 19,
                   isOnline: isOnline,
+                  onTap: () => Navigator.push(
+                    context,
+                    SlidePageRoute(
+                      page: UserProfileScreen(
+                        userId: widget.friendId,
+                        initialName: widget.friendName,
+                        initialPic: pic,
+                      ),
+                    ),
+                  ),
                 ),
                 actions: [
                   IconButton(

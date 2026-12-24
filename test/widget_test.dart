@@ -5,10 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:my_project1/Custom_Widget/app_colors.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/mycustombutton.dart';
+import 'package:my_project1/Custom_Widget/textfield.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_chat_widgets.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
 import 'package:my_project1/services/vibe_service.dart';
+import 'package:my_project1/stories_screen.dart';
 
 void main() {
   setUpAll(() {
@@ -278,5 +280,47 @@ void main() {
     await tester.pump();
     expect(closed, isTrue);
     searchCtrl.dispose();
+  });
+
+  testWidgets('CreateStoryScreen toggles Photo/Text mode and AppTextField supports multiline Bio',
+      (WidgetTester tester) async {
+    final bioCtrl = TextEditingController(text: 'Design & coffee');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightFor(VibePalette.solar),
+        home: const CreateStoryScreen(
+          uid: 'u1',
+          username: 'Alex',
+          profilePic: '',
+        ),
+      ),
+    );
+
+    expect(find.text('New Story'), findsOneWidget);
+    expect(find.text('Visible to friends for 24 hours'), findsOneWidget);
+    expect(find.text('Text'), findsOneWidget);
+    expect(storyCardGradients.length, 4);
+
+    await tester.tap(find.text('Text'));
+    await tester.pump();
+    expect(find.text('Photo'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkFor(VibePalette.obsidian),
+        home: Scaffold(
+          body: AppTextField(
+            controller: bioCtrl,
+            hintText: 'Bio (tell friends about yourself)',
+            prefixIcon: Icons.info_outline_rounded,
+            maxLines: 3,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Design & coffee'), findsOneWidget);
+    bioCtrl.dispose();
   });
 }
