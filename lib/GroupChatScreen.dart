@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'package:my_project1/Custom_Widget/app_routes.dart';
 import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
+import 'package:my_project1/services/vibe_service.dart';
 
 /// Group chat screen with sequential message grouping, Signal/Telegram clean
 /// bubbles, long-press reactions, and zoomable photo previews.
@@ -41,8 +42,34 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   final _scrollController = ScrollController();
   final _picker = ImagePicker();
   bool _isSending = false;
+  List<String> _memberIds = [];
+  final Set<String> _markedReadIds = {};
 
   static const _reactionEmojis = ['👍', '🔥', '✨', '😂', '💛'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGroupAndResetUnread();
+  }
+
+  Future<void> _loadGroupAndResetUnread() async {
+    try {
+      final doc =
+          await _firestore.collection('groups').doc(widget.groupId).get();
+      if (mounted) {
+        setState(() {
+          _memberIds = List<String>.from(
+              (doc.data()?['members'] as List?) ?? <String>[]);
+        });
+      }
+      await VibeService.markGroupMessagesRead(
+        groupId: widget.groupId,
+        myId: widget.myId,
+        unreadDocs: const [],
+      );
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -114,31 +141,14 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     _controller.clear();
     setState(() => _isSending = true);
     try {
-      final batch = _firestore.batch();
-      batch.set(
-        _firestore
-            .collection('groups')
-            .doc(widget.groupId)
-            .collection('messages')
-            .doc(),
-        {
-          'senderId': widget.myId,
-          'senderName': widget.myName,
-          'senderPic': widget.myPic,
-          'text': text,
-          'type': 'text',
-          'timestamp': FieldValue.serverTimestamp(),
-        },
+      await VibeService.sendGroupMessage(
+        groupId: widget.groupId,
+        myId: widget.myId,
+        myName: widget.myName,
+        myPic: widget.myPic,
+        memberIds: _memberIds,
+        text: text,
       );
-      batch.update(
-        _firestore.collection('groups').doc(widget.groupId),
-        {
-          'lastMessage': text,
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastSenderName': widget.myName,
-        },
-      );
-      await batch.commit();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -165,32 +175,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       await ref.putFile(File(picked.path));
       final url = await ref.getDownloadURL();
 
-      final batch = _firestore.batch();
-      batch.set(
-        _firestore
-            .collection('groups')
-            .doc(widget.groupId)
-            .collection('messages')
-            .doc(),
-        {
-          'senderId': widget.myId,
-          'senderName': widget.myName,
-          'senderPic': widget.myPic,
-          'text': '',
-          'imageUrl': url,
-          'type': 'image',
-          'timestamp': FieldValue.serverTimestamp(),
-        },
+      await VibeService.sendGroupMessage(
+        groupId: widget.groupId,
+        myId: widget.myId,
+        myName: widget.myName,
+        myPic: widget.myPic,
+        memberIds: _memberIds,
+        type: 'image',
+        imageUrl: url,
       );
-      batch.update(
-        _firestore.collection('groups').doc(widget.groupId),
-        {
-          'lastMessage': '📷 Photo',
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastSenderName': widget.myName,
-        },
-      );
-      await batch.commit();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -321,6 +314,25 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                 final docs = snapshot.data?.docs ?? [];
                 final messages =
                     docs.map((d) => d.data() as Map<String, dynamic>).toList();
+
+                final unreadDocs = docs.where((d) {
+                  final m = d.data() as Map<String, dynamic>;
+                  final readBy = (m['readBy'] as List?) ?? [];
+                  return !readBy.contains(widget.myId) &&
+                      !_markedReadIds.contains(d.id);
+                }).toList();
+                if (unreadDocs.isNotEmpty) {
+                  for (final d in unreadDocs) {
+                    _markedReadIds.add(d.id);
+                  }
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    VibeService.markGroupMessagesRead(
+                      groupId: widget.groupId,
+                      myId: widget.myId,
+                      unreadDocs: unreadDocs,
+                    ).catchError((_) {});
+                  });
+                }
 
                 if (messages.isEmpty) {
                   return const VibeEmptyState(
@@ -507,34 +519,56 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                                           : vibe.textPrimary,
                                                     ),
                                                   ),
-                                                  if (timestamp != null) ...[
+                                                  if (timestamp != null || isMe) ...[
                                                     const SizedBox(height: 2),
                                                     Row(
                                                       mainAxisSize:
                                                           MainAxisSize.min,
                                                       children: [
-                                                        Text(
-                                                          DateFormat('h:mm a')
-                                                              .format(timestamp
-                                                                  .toDate()),
-                                                          style: TextStyle(
-                                                            fontSize: 10,
-                                                            color: isMe
-                                                                ? Colors.white70
-                                                                : vibe
-                                                                    .textSecondary,
+                                                        if (timestamp != null)
+                                                          Text(
+                                                            DateFormat('h:mm a')
+                                                                .format(timestamp
+                                                                    .toDate()),
+                                                            style: TextStyle(
+                                                              fontSize: 10,
+                                                              color: isMe
+                                                                  ? Colors
+                                                                      .white70
+                                                                  : vibe
+                                                                      .textSecondary,
+                                                            ),
                                                           ),
-                                                        ),
                                                         if (isMe) ...[
                                                           const SizedBox(
                                                               width: 3),
-                                                          const Icon(
-                                                            Icons
-                                                                .done_all_rounded,
-                                                            size: 13,
-                                                            color:
-                                                                Colors.white70,
-                                                          ),
+                                                          Builder(builder: (_) {
+                                                            final readBy =
+                                                                (msg['readBy']
+                                                                        as List?) ??
+                                                                    [];
+                                                            final seenByOthers =
+                                                                readBy.any((id) =>
+                                                                    id !=
+                                                                    widget
+                                                                        .myId);
+                                                            return Icon(
+                                                              timestamp == null
+                                                                  ? Icons
+                                                                      .schedule_rounded
+                                                                  : (seenByOthers
+                                                                      ? Icons
+                                                                          .done_all_rounded
+                                                                      : Icons
+                                                                          .done_rounded),
+                                                              size: 13,
+                                                              color: seenByOthers
+                                                                  ? const Color(
+                                                                      0xFFFFF3C4)
+                                                                  : Colors
+                                                                      .white70,
+                                                            );
+                                                          }),
                                                         ],
                                                       ],
                                                     ),

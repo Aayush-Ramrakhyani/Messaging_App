@@ -7,11 +7,20 @@ import 'package:my_project1/Custom_Widget/app_theme.dart';
 import 'package:my_project1/Custom_Widget/mycustombutton.dart';
 import 'package:my_project1/Custom_Widget/vibe_3d.dart';
 import 'package:my_project1/Custom_Widget/vibe_ui.dart';
+import 'package:my_project1/services/vibe_service.dart';
 
 void main() {
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  test('VibeService.conversationId is symmetric for any two user IDs', () {
+    expect(
+      VibeService.conversationId('user_b', 'user_a'),
+      equals(VibeService.conversationId('user_a', 'user_b')),
+    );
+    expect(VibeService.conversationId('u1', 'u2'), 'u1_u2');
   });
 
   test('VibeThemeColors produces distinct light and dark tokens per palette', () {
